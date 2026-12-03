@@ -140,6 +140,12 @@ export default function Schedule() {
   const publish = () =>
     update((d) => ({
       ...d,
+      // Mark the week's shifts as published too. Supabase already does this
+      // server-side; keeping the local state in sync makes the staff portal and
+      // the onboarding checklist reflect the same truth.
+      shifts: d.shifts.map((s) =>
+        s.week === key ? { ...s, status: 'published' as const } : s
+      ),
       publishedWeeks: d.publishedWeeks.includes(key)
         ? d.publishedWeeks
         : [...d.publishedWeeks, key],
@@ -157,6 +163,8 @@ export default function Schedule() {
         ...s,
         id: uid(),
         week: key,
+        // A copied week starts as a draft until the manager publishes it.
+        status: 'draft' as const,
       }));
       return {
         ...d,

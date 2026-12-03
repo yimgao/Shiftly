@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   Home as HomeIcon,
   Rocket,
@@ -12,8 +12,8 @@ import {
   LogOut,
   Menu,
 } from 'lucide-react';
-import { useDashboard } from '@/lib/dashboard';
 import { useAuth } from '@/lib/useAuth';
+import { useQuickStartSteps } from '@/lib/quickStart';
 import { SearchProvider } from '@/lib/search';
 import { useSearch } from '@/lib/useSearch';
 
@@ -94,9 +94,24 @@ function AccountFooter() {
 }
 
 function Shell() {
-  const { data } = useDashboard();
+  const { remaining, refresh } = useQuickStartSteps();
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const remaining = data.onboarding.filter((t) => !t.done).length;
+  const { pathname } = useLocation();
+
+  // The badge must reflect edits made on other pages (a new employee, a
+  // published week). AppLayout stays mounted across routes, so refresh its
+  // data snapshot whenever the manager navigates.
+  const didMount = useRef(false);
+  const refreshRef = useRef(refresh);
+  refreshRef.current = refresh;
+
+  useEffect(() => {
+    if (!didMount.current) {
+      didMount.current = true;
+      return;
+    }
+    void refreshRef.current().catch(() => undefined);
+  }, [pathname]);
 
   return (
     <div className="flex min-h-screen overflow-x-clip bg-[#F7F8FA] font-sans text-ink-800">

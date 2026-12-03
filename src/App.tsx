@@ -31,7 +31,7 @@ export default function App() {
             <Route path="schedule" element={<Schedule />} />
             <Route path="team" element={<Team />} />
             <Route path="checklists" element={<Checklists />} />
-            <Route path="start" element={<QuickStart />} />
+            <Route path="quick-start" element={<QuickStart />} />
           </Route>
         </Routes>
       </AuthProvider>

@@ -3,6 +3,8 @@ import { Plus, Trash2, X, Pencil, Users, SearchX, Link2, Check } from 'lucide-re
 import { useDashboard, AVATAR_COLORS, makeAccessToken, type Employee } from '@/lib/dashboard';
 import { useSearch } from '@/lib/useSearch';
 import { matchesEmployee } from '@/lib/searchUtils';
+import { useAuth } from '@/lib/useAuth';
+import { markStaffLinkShared, staffLinkScope } from '@/lib/quickStart';
 
 type Draft = { id: string | null; name: string; role: string; color: string };
 
@@ -10,7 +12,9 @@ const emptyDraft: Draft = { id: null, name: '', role: '', color: AVATAR_COLORS[0
 
 export default function Team() {
   const { data, update, uid } = useDashboard();
+  const { user, demoMode } = useAuth();
   const { query, isEmpty } = useSearch();
+  const shareScope = staffLinkScope(user?.id ?? null, demoMode);
   const [showModal, setShowModal] = useState(false);
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const [error, setError] = useState('');
@@ -99,6 +103,9 @@ export default function Team() {
       setCopiedId(emp.id);
       setCopiedUrl(url);
     }
+    // Copying a portal link counts as sharing it, even if the clipboard API
+    // was blocked and the manager has to copy the visible URL manually.
+    markStaffLinkShared(shareScope);
   };
 
   return (
