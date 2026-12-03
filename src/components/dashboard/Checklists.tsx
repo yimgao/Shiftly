@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ChevronDown,
   Plus,
@@ -16,6 +16,15 @@ export default function Checklists() {
   const [openId, setOpenId] = useState<string | null>(data.checklists[0]?.id ?? null);
   const [newTask, setNewTask] = useState<Record<string, string>>({});
   const [selectedDate, setSelectedDate] = useState<string>(todayKey());
+
+  // The checklist categories arrive asynchronously from Supabase, so the
+  // initially computed openId can be null (nothing loaded yet). Keep it in sync
+  // with the first available category once the data lands.
+  useEffect(() => {
+    if (openId === null && data.checklists.length > 0) {
+      setOpenId(data.checklists[0].id);
+    }
+  }, [data.checklists, openId]);
 
   const today = todayKey();
 

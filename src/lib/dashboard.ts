@@ -262,6 +262,22 @@ export function defaultData(): DashboardData {
 // Local (Demo Mode) adapter
 // ---------------------------------------------------------------------------
 
+/**
+ * A blank dataset for accounts that have not created anything yet. Used as the
+ * initial state so an authenticated user never sees the demo seed before
+ * their own (empty) Supabase rows arrive.
+ */
+export function emptyData(): DashboardData {
+  return {
+    onboarding: defaultData().onboarding,
+    employees: [],
+    shifts: [],
+    publishedWeeks: [],
+    checklists: [],
+    checklistLog: {},
+  };
+}
+
 export const STORAGE_KEY = 'shiftly-dashboard-v1';
 
 /**
@@ -499,7 +515,9 @@ export type DashboardMode = 'local' | 'supabase';
 
 export function useDashboard() {
   const { user, demoMode } = useAuth();
-  const [data, setData] = useState<DashboardData>(() => defaultData());
+  // Start empty rather than with the demo seed: an authenticated user must
+  // never see (or act on) demo employees before their real data arrives.
+  const [data, setData] = useState<DashboardData>(() => emptyData());
   const [mode, setMode] = useState<DashboardMode>('local');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -508,6 +526,12 @@ export function useDashboard() {
 
   // Keep a snapshot of the last synced state so we can diff against it.
   const syncedRef = useRef<DashboardData | null>(null);
+  // Mirror of the current state, so `update` can read the latest value without
+  // doing work inside a state updater (React may call an updater twice).
+  const dataRef = useRef<DashboardData>(data);
+  // Serialises the writes: each diff is taken against the state the previous
+  // sync finished with, so two rapid edits cannot insert the same row twice.
+  const syncChainRef = useRef<Promise<void>>(Promise.resolve());
 
   // Load the right source whenever the auth state changes.
   useEffect(() => {
@@ -515,7 +539,9 @@ export function useDashboard() {
 
     if (!useSupabase || !user) {
       setMode('local');
-      setData(loadLocalData());
+      const local = loadLocalData();
+      dataRef.current = local;
+      setData(local);
       setError(null);
       syncedRef.current = null;
       return;
@@ -531,6 +557,7 @@ export function useDashboard() {
         await seedSupabaseChecklist(user.id);
         const loaded = await loadSupabaseData(user.id);
         if (cancelled) return;
+        dataRef.current = loaded;
         setData(loaded);
         syncedRef.current = loaded;
       } catch (err) {
@@ -552,18 +579,28 @@ export function useDashboard() {
   }, [data, mode]);
 
   const update = (fn: (d: DashboardData) => DashboardData) => {
-    setData((previous) => {
-      const next = fn(previous);
+    // Compute the next state from the current value directly. Doing this inside
+    // a `setData` updater would run it twice in StrictMode and kick off two
+    // identical Supabase writes.
+    const previous = dataRef.current;
+    const next = fn(previous);
+    dataRef.current = next;
+    setData(next);
 
-      if (mode === 'supabase' && user) {
-        const baseline = syncedRef.current ?? previous;
-        void syncToSupabase(user.id, baseline, next, setError).then(() => {
+    if (mode === 'supabase' && user) {
+      const userId = user.id;
+      // Chain onto the previous sync so the diff always starts from the state
+      // the last write finished with.
+      syncChainRef.current = syncChainRef.current
+        .then(async () => {
+          const baseline = syncedRef.current ?? previous;
+          await syncToSupabase(userId, baseline, next, setError);
           syncedRef.current = next;
+        })
+        .catch(() => {
+          /* syncToSupabase already reported the error */
         });
-      }
-
-      return next;
-    });
+    }
   };
 
   return { data, update, mode, loading, error, uid, mondayOf, AVATAR_COLORS };
