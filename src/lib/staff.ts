@@ -23,6 +23,8 @@ export type StaffShift = {
 
 export type StaffChecklistItem = {
   id: string;
+  sectionId: string;
+  sectionName: string;
   category: string;
   title: string;
   description: string;
@@ -55,7 +57,11 @@ function localPortalData(token: string, week: string, date: string): StaffPortal
   if (!employee) throw new StaffError('invalid_access_token');
 
   const published = data.shifts.filter((s) => s.week === week && s.status === 'published');
-  const assigned = new Set(data.checklistAssignments.filter((a) => a.employeeId === employee.id && a.assignedDate === date).map((a) => a.itemId));
+  const assignedSections = new Set(
+    data.checklistAssignments
+      .filter((assignment) => assignment.employeeId === employee.id && assignment.assignedDate === date)
+      .map((assignment) => assignment.sectionId),
+  );
 
   const toStaffShift = (s: (typeof data.shifts)[number]): StaffShift => {
     const emp = data.employees.find((e) => e.id === s.employeeId);
@@ -73,17 +79,45 @@ function localPortalData(token: string, week: string, date: string): StaffPortal
   };
 
   const logs: StaffChecklistLog[] = [];
+  const checklistItems: StaffChecklistItem[] = [];
+
   for (const list of data.checklists) {
-    for (const item of list.items) {
-      if (!assigned.has(item.id) || !item.completedOn.includes(date)) continue;
-      logs.push({
-        itemId: item.id,
-        completedDate: date,
-        completedBy: item.completedBy?.[date] ?? 'Manager',
-        completedAt: item.completedAt?.[date] ?? new Date().toISOString(),
-        photoUrl: item.photos[date] ?? '',
-        notes: item.notes[date] ?? '',
-      });
+    const ordered: typeof list.sections = [];
+    const tops = list.sections
+      .filter((section) => !section.parentSectionId)
+      .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name));
+    for (const top of tops) {
+      ordered.push(top);
+      ordered.push(
+        ...list.sections
+          .filter((section) => section.parentSectionId === top.id)
+          .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name)),
+      );
+    }
+
+    for (const section of ordered) {
+      if (!assignedSections.has(section.id)) continue;
+      for (const item of list.items.filter((entry) => entry.sectionId === section.id)) {
+        checklistItems.push({
+          id: item.id,
+          sectionId: section.id,
+          sectionName: section.name,
+          category: list.title,
+          title: item.label,
+          description: item.description,
+          standard: item.standard,
+          sortOrder: checklistItems.length,
+        });
+        if (!item.completedOn.includes(date)) continue;
+        logs.push({
+          itemId: item.id,
+          completedDate: date,
+          completedBy: item.completedBy?.[date] ?? 'Manager',
+          completedAt: item.completedAt?.[date] ?? new Date().toISOString(),
+          photoUrl: item.photos[date] ?? '',
+          notes: item.notes[date] ?? '',
+        });
+      }
     }
   }
 
@@ -96,16 +130,7 @@ function localPortalData(token: string, week: string, date: string): StaffPortal
     },
     myShifts: published.filter((s) => s.employeeId === employee.id).map(toStaffShift),
 
-    checklistItems: data.checklists.flatMap((list) =>
-      list.items.filter((item) => assigned.has(item.id)).map((item) => ({
-        id: item.id,
-        category: list.title,
-        title: item.label,
-        description: item.description,
-        standard: item.standard,
-        sortOrder: 0,
-      })),
-    ),
+    checklistItems,
     checklistLogs: logs,
   };
 }
@@ -155,6 +180,8 @@ function supabasePortalData(token: string, week: string, date: string): Promise<
 
       checklistItems: asArray(payload.checklist_items).map((i) => ({
         id: str(i.id),
+        sectionId: str(i.section_id),
+        sectionName: str(i.section_name, 'Section'),
         category: str(i.category),
         title: str(i.title),
         description: str(i.description),
@@ -215,12 +242,20 @@ export async function completeStaffChecklist(
   const employee = data.employees.find((e) => e.accessToken === token);
   if (!employee) throw new StaffError('invalid_access_token');
   if (date !== dateKey(new Date())) throw new StaffError('Only today’s assigned tasks can be completed.');
-  if (!data.checklistAssignments.some((a) => a.itemId === itemId && a.employeeId === employee.id && a.assignedDate === date)) {
+  const task = data.checklists.flatMap((list) => list.items).find((item) => item.id === itemId);
+  if (!task) throw new StaffError('Task not found.');
+  if (
+    !task.sectionId ||
+    !data.checklistAssignments.some(
+      (assignment) =>
+        assignment.sectionId === task.sectionId &&
+        assignment.employeeId === employee.id &&
+        assignment.assignedDate === date,
+    )
+  ) {
     throw new StaffError('This task is not assigned to you.');
   }
   if (!/^data:image\/jpeg;base64,/.test(photoUrl)) throw new StaffError('Please attach a JPEG photo.');
-  const task = data.checklists.flatMap((list) => list.items).find((item) => item.id === itemId);
-  if (!task) throw new StaffError('Task not found.');
   if (task.completedOn.includes(date)) return { completed: true, completedAt: task.completedAt[date] };
   const completedAt = new Date().toISOString();
   const updated = {

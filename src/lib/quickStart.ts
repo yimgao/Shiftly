@@ -40,7 +40,7 @@ export const QUICK_START_STEPS: QuickStartStepDefinition[] = [
     id: 'checklists',
     title: "Auto-assign today's checklists",
     guide:
-      'Customize Opening/Closing standards and click Auto-Assign to fairly split tasks among scheduled staff (heavy tasks auto-split at 4+ staff).',
+      'Customize Opening/Closing sections and click Auto-Assign to fairly split sections among scheduled staff (heavy sections auto-split at 4+ staff).',
     cta: 'Set up Checklists',
     to: '/app/checklists',
     minutes: 2,

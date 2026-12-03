@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { getSupabase } from '@/lib/supabase';
 import { useAuth } from '@/lib/useAuth';
 import { syncToSupabase } from '@/lib/dashboard-sync';
-import { defaultChecklistItems } from '@/lib/checklists';
+import { defaultChecklistData } from '@/lib/checklists';
 
 export type Shift = {
   id: string;
@@ -26,13 +26,23 @@ export type Employee = {
   accessToken: string;
 };
 
+export type ChecklistCategory = 'Opening' | 'Closing';
+
+export type ChecklistSection = {
+  id: string;
+  category: ChecklistCategory;
+  name: string;
+  sortOrder: number;
+  parentSectionId: string | null;
+  splitAtStaff: number | null;
+};
+
 export type ChecklistItem = {
   id: string;
   label: string;
   description: string;
   standard: string;
-  parentItemId: string | null;
-  splitAtStaff: number | null;
+  sectionId: string | null;
   photos: Record<string, string>;
   notes: Record<string, string>;
   done: boolean;
@@ -46,7 +56,8 @@ export type ChecklistItem = {
 
 export type Checklist = {
   id: string;
-  title: string;
+  title: ChecklistCategory;
+  sections: ChecklistSection[];
   items: ChecklistItem[];
 };
 
@@ -62,7 +73,7 @@ export type OnboardingTask = {
 
 export type ChecklistAssignment = {
   id: string;
-  itemId: string;
+  sectionId: string;
   employeeId: string;
   assignedDate: string;
 };
@@ -197,21 +208,6 @@ export function formatClock(iso: string): string {
 // Default seed data
 // ---------------------------------------------------------------------------
 
-export const DEFAULT_OPENING_TASKS = [
-  'Unlock doors & disarm alarm',
-  'Turn on espresso machine & preheat ovens',
-  'Count opening till / verify float',
-  'Stock pastry case and cups',
-  'Check restrooms & seating area',
-];
-
-export const DEFAULT_CLOSING_TASKS = [
-  'Count and reconcile all registers',
-  'Clean machines and prep stations',
-  'Take out trash & recycling',
-  'Set alarm & lock doors',
-];
-
 /** Deterministic mock access token so /staff/:token works in Demo Mode. */
 export function mockAccessToken(id: string): string {
   let h = 0;
@@ -256,12 +252,12 @@ export function defaultData(): DashboardData {
       {
         id: 'opening',
         title: 'Opening',
-        items: defaultChecklistItems('Opening'),
+        ...defaultChecklistData('Opening'),
       },
       {
         id: 'closing',
         title: 'Closing',
-        items: defaultChecklistItems('Closing'),
+        ...defaultChecklistData('Closing'),
       },
     ],
     checklistLog: {},
@@ -311,21 +307,70 @@ export function migrate(raw: DashboardData): DashboardData {
     accessToken: e.accessToken ?? mockAccessToken(e.id),
   }));
 
-  const checklists = (raw.checklists ?? []).map((c) => ({
-    ...c,
-    items: (c.items ?? []).map((i) => ({
+  const checklists = (raw.checklists ?? []).map((c) => {
+    let sections = (c.sections ?? []) as ChecklistSection[];
+    let items = (c.items ?? []).map((i) => ({
       ...i,
       description: i.description ?? '',
       standard: i.standard ?? '',
-      parentItemId: i.parentItemId ?? null,
-      splitAtStaff: i.splitAtStaff ?? null,
+      sectionId: (i as ChecklistItem & { sectionId?: string | null }).sectionId ?? null,
       photos: i.photos ?? {},
       notes: i.notes ?? {},
       completedOn: i.completedOn ?? (i.done ? [today] : []),
       completedBy: i.completedBy ?? {},
       completedAt: i.completedAt ?? {},
-    })),
-  }));
+    }));
+
+    if (!sections.length) {
+      // Persisted data from the flat list: keep every task, grouped into one
+      // section so existing completions and assignments survive. The id is
+      // deterministic so repeated Demo Mode loads keep the same assignment.
+      const section: ChecklistSection = {
+        id: `legacy-${c.id}-section-a`,
+        category: c.title,
+        name: 'Section A',
+        sortOrder: 1,
+        parentSectionId: null,
+        splitAtStaff: null,
+      };
+      sections = [section];
+      items = items.map((item) => ({ ...item, sectionId: section.id }));
+    } else {
+      const sectionIds = new Set(sections.map((section) => section.id));
+      const fallback = topLevelSection(sections);
+      items = items.map((item) =>
+        item.sectionId && sectionIds.has(item.sectionId)
+          ? item
+          : { ...item, sectionId: fallback?.id ?? sections[0].id },
+      );
+    }
+
+    return { ...c, sections, items };
+  });
+
+  // Convert legacy item-level assignments into one section assignment per day.
+  const sectionByItem = new Map<string, string>();
+  for (const list of checklists) {
+    for (const item of list.items) {
+      if (item.sectionId) sectionByItem.set(item.id, item.sectionId);
+    }
+  }
+  const seenAssignments = new Set<string>();
+  const checklistAssignments: ChecklistAssignment[] = [];
+  for (const assignment of raw.checklistAssignments ?? []) {
+    const legacy = assignment as ChecklistAssignment & { itemId?: string };
+    const sectionId = legacy.sectionId ?? (legacy.itemId ? sectionByItem.get(legacy.itemId) : undefined);
+    if (!sectionId) continue;
+    const key = `${sectionId}:${assignment.assignedDate}`;
+    if (seenAssignments.has(key)) continue;
+    seenAssignments.add(key);
+    checklistAssignments.push({
+      id: assignment.id,
+      sectionId,
+      employeeId: assignment.employeeId,
+      assignedDate: assignment.assignedDate,
+    });
+  }
 
   return {
     ...raw,
@@ -334,8 +379,14 @@ export function migrate(raw: DashboardData): DashboardData {
     publishedWeeks: raw.publishedWeeks ?? [],
     checklists,
     checklistLog: raw.checklistLog ?? {},
-    checklistAssignments: raw.checklistAssignments ?? [],
+    checklistAssignments,
   };
+}
+
+function topLevelSection(sections: ChecklistSection[]): ChecklistSection | undefined {
+  return [...sections]
+    .filter((section) => !section.parentSectionId)
+    .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name))[0];
 }
 
 export function loadLocalData(): DashboardData {
@@ -403,19 +454,34 @@ export async function loadSupabaseData(userId: string): Promise<DashboardData> {
   const supabase = getSupabase();
   if (!supabase) throw new Error('Supabase is not configured for this deployment.');
 
-  const [employeesRes, shiftsRes, itemsRes, logsRes, assignmentsRes] = await Promise.all([
+  const [employeesRes, shiftsRes, sectionsRes, itemsRes, logsRes, assignmentsRes] = await Promise.all([
     supabase.from('employees').select('*').eq('user_id', userId),
     supabase.from('shifts').select('*').eq('user_id', userId),
+    supabase.from('checklist_sections').select('*').eq('user_id', userId),
     supabase.from('checklist_items').select('*').eq('user_id', userId),
     supabase.from('checklist_logs').select('*').eq('user_id', userId),
     supabase.from('checklist_assignments').select('*').eq('user_id', userId),
   ]);
 
-  const firstError = employeesRes.error ?? shiftsRes.error ?? itemsRes.error ?? logsRes.error ?? assignmentsRes.error;
+  const firstError = employeesRes.error ?? shiftsRes.error ?? sectionsRes.error ?? itemsRes.error ?? logsRes.error ?? assignmentsRes.error;
   if (firstError) throw new Error(firstError.message);
 
   const employees = toEmployees((employeesRes.data ?? []) as SupabaseRow[]);
   const shifts = toShifts((shiftsRes.data ?? []) as SupabaseRow[]);
+
+  const sections: ChecklistSection[] = ((sectionsRes.data ?? []) as SupabaseRow[])
+    .map((r) => ({
+      id: asString(r.id),
+      category: asString(r.category) as ChecklistCategory,
+      name: asString(r.name),
+      sortOrder: asNumber(r.sort_order),
+      parentSectionId: asString(r.parent_section_id) || null,
+      splitAtStaff: typeof r.split_at_staff === 'number' ? r.split_at_staff : null,
+    }))
+    .sort((a, b) => {
+      if (a.category !== b.category) return a.category === 'Opening' ? -1 : b.category === 'Opening' ? 1 : 0;
+      return a.sortOrder - b.sortOrder || a.name.localeCompare(b.name);
+    });
 
   // Group checklist items into Opening / Closing lists.
   const itemRows = ((itemsRes.data ?? []) as SupabaseRow[]).slice().sort((a, b) => {
@@ -426,6 +492,9 @@ export async function loadSupabaseData(userId: string): Promise<DashboardData> {
   });
 
   const categoryOrder: string[] = [];
+  for (const section of sections) {
+    if (!categoryOrder.includes(section.category)) categoryOrder.push(section.category);
+  }
   for (const row of itemRows) {
     const cat = asString(row.category);
     if (!categoryOrder.includes(cat)) categoryOrder.push(cat);
@@ -435,7 +504,8 @@ export async function loadSupabaseData(userId: string): Promise<DashboardData> {
 
   const checklists: Checklist[] = categoryOrder.map((cat) => ({
     id: cat.toLowerCase(),
-    title: cat,
+    title: cat as ChecklistCategory,
+    sections: sections.filter((section) => section.category === cat),
     items: itemRows
       .filter((r) => asString(r.category) === cat)
       .map((r) => {
@@ -461,8 +531,7 @@ export async function loadSupabaseData(userId: string): Promise<DashboardData> {
           label: asString(r.title),
           description: asString(r.description),
           standard: asString(r.standard),
-          parentItemId: asString(r.parent_item_id) || null,
-          splitAtStaff: typeof r.split_at_staff === 'number' ? r.split_at_staff : null,
+          sectionId: asString(r.section_id) || null,
           photos,
           notes,
           done: completedOn.includes(todayKey()),
@@ -492,9 +561,14 @@ export async function loadSupabaseData(userId: string): Promise<DashboardData> {
     publishedWeeks,
     checklists,
     checklistLog,
-    checklistAssignments: ((assignmentsRes.data ?? []) as SupabaseRow[]).map((r) => ({
-      id: asString(r.id), itemId: asString(r.item_id), employeeId: asString(r.employee_id), assignedDate: asString(r.assigned_date),
-    })),
+    checklistAssignments: ((assignmentsRes.data ?? []) as SupabaseRow[])
+      .filter((r) => asString(r.section_id))
+      .map((r) => ({
+        id: asString(r.id),
+        sectionId: asString(r.section_id),
+        employeeId: asString(r.employee_id),
+        assignedDate: asString(r.assigned_date),
+      })),
   };
 }
 
@@ -507,14 +581,13 @@ export async function seedSupabaseChecklist(userId: string): Promise<void> {
   const supabase = getSupabase();
   if (!supabase) return;
 
-  const { data, error } = await supabase
-    .from('checklist_items')
-    .select('id')
-    .eq('user_id', userId)
-    .limit(1);
+  const [sectionCheck, itemCheck] = await Promise.all([
+    supabase.from('checklist_sections').select('id').eq('user_id', userId).limit(1),
+    supabase.from('checklist_items').select('id').eq('user_id', userId).limit(1),
+  ]);
 
-  if (error) return;
-  if ((data ?? []).length > 0) return;
+  if (sectionCheck.error || itemCheck.error) return;
+  if ((sectionCheck.data ?? []).length > 0 || (itemCheck.data ?? []).length > 0) return;
 
   const { error: rpcError } = await supabase.rpc('seed_default_checklist', {
     p_user_id: userId,
@@ -522,23 +595,52 @@ export async function seedSupabaseChecklist(userId: string): Promise<void> {
 
   if (!rpcError) return;
 
-  // Fallback: insert the rows directly.
-  const rows = [
-    ...DEFAULT_OPENING_TASKS.map((title, i) => ({
-      user_id: userId,
-      category: 'Opening',
-      title,
-      sort_order: i + 1,
-    })),
-    ...DEFAULT_CLOSING_TASKS.map((title, i) => ({
-      user_id: userId,
-      category: 'Closing',
-      title,
-      sort_order: i + 1,
-    })),
-  ];
+  // Fallback for projects without the RPC: insert the same default sections.
+  for (const category of ['Opening', 'Closing'] as const) {
+    const { sections, items } = defaultChecklistData(category);
+    const parents = sections.filter((section) => !section.parentSectionId);
+    const children = sections.filter((section) => section.parentSectionId);
 
-  await supabase.from('checklist_items').insert(rows);
+    const { error: parentError } = await supabase.from('checklist_sections').insert(
+      parents.map((section) => ({
+        id: section.id,
+        user_id: userId,
+        category,
+        name: section.name,
+        sort_order: section.sortOrder,
+        split_at_staff: section.splitAtStaff,
+      })),
+    );
+    if (parentError) return;
+
+    if (children.length) {
+      const { error: childError } = await supabase.from('checklist_sections').insert(
+        children.map((section) => ({
+          id: section.id,
+          user_id: userId,
+          category,
+          name: section.name,
+          sort_order: section.sortOrder,
+          parent_section_id: section.parentSectionId,
+        })),
+      );
+      if (childError) return;
+    }
+
+    const { error: itemError } = await supabase.from('checklist_items').insert(
+      items.map((item, index) => ({
+        id: item.id,
+        user_id: userId,
+        category,
+        section_id: item.sectionId,
+        title: item.label,
+        description: item.description,
+        standard: item.standard,
+        sort_order: index + 1,
+      })),
+    );
+    if (itemError) return;
+  }
 }
 
 // ---------------------------------------------------------------------------

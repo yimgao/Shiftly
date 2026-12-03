@@ -38,7 +38,7 @@ const tips = [
   {
     icon: Shuffle,
     title: 'Fair Auto-Split',
-    body: 'Tasks shuffle evenly; heavy tasks split automatically when 4+ staff are on shift.',
+    body: 'Sections shuffle evenly; heavy sections split automatically when 4+ staff are on shift.',
   },
 ];
 

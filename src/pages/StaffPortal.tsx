@@ -129,7 +129,21 @@ function StaffPortalContent({ token }: { token: string }) {
 
   const employee = data.employee;
   const days = weekDates(week);
-  const categories = Array.from(new Set(data.checklistItems.map((i) => i.category)));
+  const sectionGroups = (() => {
+    const groups = new Map<string, { key: string; category: string; sectionName: string; items: StaffChecklistItem[] }>();
+    for (const item of data.checklistItems) {
+      const key = `${item.category}:${item.sectionId}`;
+      const group = groups.get(key) ?? {
+        key,
+        category: item.category,
+        sectionName: item.sectionName,
+        items: [],
+      };
+      group.items.push(item);
+      groups.set(key, group);
+    }
+    return Array.from(groups.values());
+  })();
   const totalItems = data.checklistItems.length;
   const doneCount = data.checklistItems.filter((i) => logFor.has(i.id)).length;
   const progress = totalItems === 0 ? 0 : Math.round((doneCount / totalItems) * 100);
@@ -340,39 +354,40 @@ function StaffPortalContent({ token }: { token: string }) {
               </p>
             </div>
 
-            {/* Category cards */}
+            {/* Section cards */}
             <div className="mt-4 space-y-3">
-              {categories.map((category) => {
-                const items = data.checklistItems.filter((i) => i.category === category);
-                const categoryDone = items.filter((i) => logFor.has(i.id)).length;
-                const isOpen = expanded[category] ?? true;
+              {sectionGroups.map((group) => {
+                const groupDone = group.items.filter((i) => logFor.has(i.id)).length;
+                const isOpen = expanded[group.key] ?? true;
 
                 return (
                   <div
-                    key={category}
+                    key={group.key}
                     className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.04]"
                   >
                     <button
                       type="button"
                       aria-expanded={isOpen}
                       onClick={() =>
-                        setExpanded((prev) => ({ ...prev, [category]: !isOpen }))
+                        setExpanded((prev) => ({ ...prev, [group.key]: !isOpen }))
                       }
                       className="flex w-full items-center justify-between px-4 py-3.5 text-left"
                     >
-                      <span className="flex items-center gap-2.5">
-                        <ClipboardList className="h-4 w-4 text-grape-300" />
-                        <span className="text-sm font-bold">{category}</span>
+                      <span className="flex min-w-0 items-center gap-2.5">
+                        <ClipboardList className="h-4 w-4 shrink-0 text-grape-300" />
+                        <span className="truncate text-sm font-bold">
+                          {group.category} • {group.sectionName}
+                        </span>
                       </span>
-                      <span className="flex items-center gap-2.5">
+                      <span className="flex shrink-0 items-center gap-2.5">
                         <span
                           className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-                            categoryDone === items.length
+                            groupDone === group.items.length
                               ? 'bg-grape-600 text-white'
                               : 'bg-white/10 text-ink-300'
                           }`}
                         >
-                          {categoryDone}/{items.length}
+                          {groupDone}/{group.items.length}
                         </span>
                         <ChevronRight
                           className={`h-4 w-4 text-ink-400 transition ${isOpen ? 'rotate-90' : ''}`}
@@ -382,7 +397,7 @@ function StaffPortalContent({ token }: { token: string }) {
 
                     {isOpen && (
                       <ul className="border-t border-white/10">
-                        {items.map((item) => (
+                        {group.items.map((item) => (
                           <AssignedTask
                             key={`${token}:${today}:${item.id}`}
                             item={item}
@@ -540,8 +555,9 @@ function AssignedTask({ item, log, token, date, onRefresh }: AssignedTaskProps) 
       </button>
       <div id={panelId} hidden={!open} className="space-y-5 border-t border-white/10 p-4">
         <section aria-labelledby={`${panelId}-details`}>
-          <h3 id={`${panelId}-details`} className="text-xs font-bold uppercase tracking-wider text-grape-200">Task Details</h3>
-          <h4 className="mt-3 text-sm font-bold">{item.title}</h4>
+          <h3 id={`${panelId}-details`} className="text-xs font-bold uppercase tracking-wider text-grape-200">Section 1 · Task details</h3>
+          <p className="mt-2 text-[11px] font-semibold text-grape-200">{item.category} • {item.sectionName}</p>
+          <h4 className="mt-1 text-sm font-bold">{item.title}</h4>
           <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-ink-300">{item.description || 'No additional description provided.'}</p>
           <div className="mt-3 rounded-xl border border-grape-500/30 bg-grape-500/10 p-3">
             <p className="text-xs font-bold text-grape-200">Required standard</p>
@@ -549,7 +565,7 @@ function AssignedTask({ item, log, token, date, onRefresh }: AssignedTaskProps) 
           </div>
         </section>
         <section aria-labelledby={`${panelId}-proof`}>
-          <h3 id={`${panelId}-proof`} className="text-xs font-bold uppercase tracking-wider text-grape-200">Proof of Completion</h3>
+          <h3 id={`${panelId}-proof`} className="text-xs font-bold uppercase tracking-wider text-grape-200">Section 2 · Proof of completion</h3>
           {log ? (
             <div className="mt-3 space-y-3">
               <p className="text-xs leading-relaxed text-grape-200">

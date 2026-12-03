@@ -1,15 +1,18 @@
-import type { DashboardData, ChecklistItem } from '@/lib/dashboard';
+import type { DashboardData, ChecklistItem, ChecklistSection } from '@/lib/dashboard';
 import { getSupabase } from '@/lib/supabase';
 import {
   copyWeek,
   createChecklistItem,
+  createChecklistSection,
   createEmployee,
   createShift,
   deleteChecklistItem,
+  deleteChecklistSection,
   deleteEmployee,
   deleteShift,
   publishWeek,
 
+  updateChecklistSection,
   updateEmployee,
   updateShift,
 } from '@/lib/dashboard-supabase';
@@ -144,69 +147,120 @@ async function syncChecklists(
   prev: DashboardData,
   next: DashboardData,
 ): Promise<void> {
-  const prevItems = new Map<string, ChecklistItem>();
+  const prevSections = new Map<string, ChecklistSection>();
   for (const list of prev.checklists) {
-    for (const item of list.items) {
-      prevItems.set(item.id, item);
+    for (const section of list.sections) prevSections.set(section.id, section);
+  }
+
+  const nextSections = next.checklists.flatMap((list) =>
+    list.sections.map((section) => ({ section, category: list.title })),
+  );
+  const nextSectionIds = new Set(nextSections.map((entry) => entry.section.id));
+
+  // Parents precede children for the self-referencing foreign key.
+  const orderedSections = [...nextSections].sort(
+    (a, b) => Number(Boolean(a.section.parentSectionId)) - Number(Boolean(b.section.parentSectionId)),
+  );
+
+  for (const { section, category } of orderedSections) {
+    const before = prevSections.get(section.id);
+    if (!before) {
+      const created = await createChecklistSection(userId, {
+        id: section.id,
+        category,
+        name: section.name,
+        sortOrder: section.sortOrder,
+        parentSectionId: section.parentSectionId,
+        splitAtStaff: section.splitAtStaff,
+      });
+      section.id = created.id;
+      continue;
+    }
+
+    if (
+      before.name !== section.name ||
+      before.sortOrder !== section.sortOrder ||
+      before.parentSectionId !== section.parentSectionId ||
+      before.splitAtStaff !== section.splitAtStaff
+    ) {
+      await updateChecklistSection(userId, section.id, {
+        name: section.name,
+        sortOrder: section.sortOrder,
+        parentSectionId: section.parentSectionId,
+        splitAtStaff: section.splitAtStaff,
+      });
     }
   }
 
+  const prevItems = new Map<string, ChecklistItem>();
+  for (const list of prev.checklists) {
+    for (const item of list.items) prevItems.set(item.id, item);
+  }
+
   for (const list of next.checklists) {
-    const before = prev.checklists.find((c) => c.id === list.id);
-    // Parents precede children for the self-referencing foreign key.
-    for (const item of [...list.items].sort((a, b) => Number(Boolean(a.parentItemId)) - Number(Boolean(b.parentItemId)))) {
+    for (const [index, item] of list.items.entries()) {
       const previous = prevItems.get(item.id);
       if (!previous) {
         const created = await createChecklistItem(userId, {
           id: item.id,
           category: list.title,
+          sectionId: item.sectionId,
           title: item.label,
-          sortOrder: list.items.indexOf(item) + 1,
+          sortOrder: index + 1,
           description: item.description,
           standard: item.standard,
-          parentItemId: item.parentItemId,
-          splitAtStaff: item.splitAtStaff,
         });
         item.id = created.id;
         continue;
       }
 
-      if (previous.label !== item.label || previous.description !== item.description || previous.standard !== item.standard || previous.parentItemId !== item.parentItemId || previous.splitAtStaff !== item.splitAtStaff) {
+      if (
+        previous.label !== item.label ||
+        previous.description !== item.description ||
+        previous.standard !== item.standard ||
+        previous.sectionId !== item.sectionId
+      ) {
         const { error } = await getSupabase()!.from('checklist_items').update({
-          title: item.label, description: item.description, standard: item.standard,
-          parent_item_id: item.parentItemId, split_at_staff: item.splitAtStaff,
+          title: item.label,
+          description: item.description,
+          standard: item.standard,
+          section_id: item.sectionId,
         }).eq('id', item.id).eq('user_id', userId);
         if (error) throw new Error(error.message);
       }
     }
+  }
 
-    // Removed items.
-    const nextIds = new Set(list.items.map((i) => i.id));
-    for (const item of before?.items ?? []) {
-      if (!nextIds.has(item.id)) {
-        await deleteChecklistItem(userId, item.id);
-      }
+  // Removed items first, then their sections.
+  const nextItemIds = new Set(next.checklists.flatMap((list) => list.items.map((item) => item.id)));
+  for (const list of prev.checklists) {
+    for (const item of list.items) {
+      if (!nextItemIds.has(item.id)) await deleteChecklistItem(userId, item.id);
     }
+  }
+
+  for (const section of prevSections.values()) {
+    if (!nextSectionIds.has(section.id)) await deleteChecklistSection(userId, section.id);
   }
 }
 
 async function syncAssignments(userId: string, prev: DashboardData, next: DashboardData): Promise<void> {
   const client = getSupabase()!;
-  const key = (a: DashboardData['checklistAssignments'][number]) => `${a.itemId}:${a.assignedDate}`;
+  const key = (a: DashboardData['checklistAssignments'][number]) => `${a.sectionId}:${a.assignedDate}`;
   const before = new Map(prev.checklistAssignments.map((a) => [key(a), a]));
   const after = new Set(next.checklistAssignments.map(key));
   for (const assignment of prev.checklistAssignments) {
     if (!after.has(key(assignment))) {
       const { error } = await client.from('checklist_assignments').delete().eq('user_id', userId)
-        .eq('item_id', assignment.itemId).eq('assigned_date', assignment.assignedDate);
+        .eq('section_id', assignment.sectionId).eq('assigned_date', assignment.assignedDate);
       if (error) throw new Error(error.message);
     }
   }
   const rows = next.checklistAssignments.filter((a) => before.get(key(a))?.employeeId !== a.employeeId).map((a) => ({
-    user_id: userId, item_id: a.itemId, employee_id: a.employeeId, assigned_date: a.assignedDate,
+    user_id: userId, section_id: a.sectionId, employee_id: a.employeeId, assigned_date: a.assignedDate,
   }));
   if (rows.length) {
-    const { error } = await client.from('checklist_assignments').upsert(rows, { onConflict: 'item_id,assigned_date' });
+    const { error } = await client.from('checklist_assignments').upsert(rows, { onConflict: 'section_id,assigned_date' });
     if (error) throw new Error(error.message);
   }
 }

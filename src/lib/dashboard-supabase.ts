@@ -1,8 +1,8 @@
 import { getSupabase } from '@/lib/supabase';
 import type {
-  Checklist,
+  ChecklistCategory,
   ChecklistItem,
-  DashboardData,
+  ChecklistSection,
   Employee,
   Shift,
   ShiftStatus,
@@ -223,9 +223,92 @@ export async function copyWeek(
 // Checklists
 // ---------------------------------------------------------------------------
 
+export async function createChecklistSection(
+  userId: string,
+  section: {
+    id: string;
+    category: ChecklistCategory;
+    name: string;
+    sortOrder: number;
+    parentSectionId: string | null;
+    splitAtStaff: number | null;
+  },
+): Promise<ChecklistSection> {
+  const supabase = client();
+  const { data, error } = await supabase
+    .from('checklist_sections')
+    .insert({
+      id: section.id,
+      user_id: userId,
+      category: section.category,
+      name: section.name.trim(),
+      sort_order: section.sortOrder,
+      parent_section_id: section.parentSectionId,
+      split_at_staff: section.splitAtStaff,
+    })
+    .select('*')
+    .single();
+
+  if (error) fail(error);
+
+  const row = data as Record<string, unknown>;
+  return {
+    id: String(row.id),
+    category: String(row.category) as ChecklistCategory,
+    name: String(row.name),
+    sortOrder: Number(row.sort_order ?? 0),
+    parentSectionId: row.parent_section_id ? String(row.parent_section_id) : null,
+    splitAtStaff: typeof row.split_at_staff === 'number' ? row.split_at_staff : null,
+  };
+}
+
+export async function updateChecklistSection(
+  userId: string,
+  sectionId: string,
+  patch: Partial<{
+    name: string;
+    sortOrder: number;
+    parentSectionId: string | null;
+    splitAtStaff: number | null;
+  }>,
+): Promise<void> {
+  const supabase = client();
+  const body: Record<string, unknown> = {};
+  if (patch.name !== undefined) body.name = patch.name.trim();
+  if (patch.sortOrder !== undefined) body.sort_order = patch.sortOrder;
+  if (patch.parentSectionId !== undefined) body.parent_section_id = patch.parentSectionId;
+  if (patch.splitAtStaff !== undefined) body.split_at_staff = patch.splitAtStaff;
+  if (Object.keys(body).length === 0) return;
+
+  const { error } = await supabase
+    .from('checklist_sections')
+    .update(body)
+    .eq('id', sectionId)
+    .eq('user_id', userId);
+  if (error) fail(error);
+}
+
+export async function deleteChecklistSection(userId: string, sectionId: string): Promise<void> {
+  const supabase = client();
+  const { error } = await supabase
+    .from('checklist_sections')
+    .delete()
+    .eq('id', sectionId)
+    .eq('user_id', userId);
+  if (error) fail(error);
+}
+
 export async function createChecklistItem(
   userId: string,
-  item: { id: string; category: string; title: string; sortOrder: number; description: string; standard: string; parentItemId: string | null; splitAtStaff: number | null },
+  item: {
+    id: string;
+    category: string;
+    sectionId: string | null;
+    title: string;
+    sortOrder: number;
+    description: string;
+    standard: string;
+  },
 ): Promise<ChecklistItem> {
   const supabase = client();
   const { data, error } = await supabase
@@ -234,12 +317,11 @@ export async function createChecklistItem(
       id: item.id,
       user_id: userId,
       category: item.category,
+      section_id: item.sectionId,
       title: item.title.trim(),
       sort_order: item.sortOrder,
       description: item.description,
       standard: item.standard,
-      parent_item_id: item.parentItemId,
-      split_at_staff: item.splitAtStaff,
     })
     .select('*')
     .single();
@@ -252,8 +334,7 @@ export async function createChecklistItem(
     label: String(row.title),
     description: String(row.description ?? ''),
     standard: String(row.standard ?? ''),
-    parentItemId: row.parent_item_id ? String(row.parent_item_id) : null,
-    splitAtStaff: typeof row.split_at_staff === 'number' ? row.split_at_staff : null,
+    sectionId: row.section_id ? String(row.section_id) : null,
     photos: {},
     notes: {},
     done: false,
@@ -335,13 +416,4 @@ export async function optimistic(
     revert();
     onError?.(err instanceof Error ? err.message : 'Something went wrong.');
   }
-}
-
-export function addChecklistItemToState(data: DashboardData, list: Checklist, item: ChecklistItem): DashboardData {
-  return {
-    ...data,
-    checklists: data.checklists.map((c) =>
-      c.id === list.id ? { ...c, items: [...c.items, item] } : c,
-    ),
-  };
 }
