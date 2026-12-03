@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Menu, X, Home as HomeIcon } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Menu, X, Home as HomeIcon, LogIn } from 'lucide-react';
 
 const navLinks = [
   { label: 'Scheduling', href: '#features' },
@@ -12,6 +13,8 @@ const navLinks = [
 export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
+  const navigate = useNavigate();
+  const demoLogin = () => navigate('/app/schedule');
   const headerRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -65,14 +68,14 @@ export default function Navbar() {
         </div>
 
         <div className="hidden items-center gap-3 lg:flex">
-          <a
-            href="#signup"
-            className={`text-sm font-semibold transition-colors ${
+          <button
+            onClick={demoLogin}
+            className={`flex items-center gap-1.5 text-sm font-semibold transition-colors ${
               solid ? 'text-ink-700 hover:text-brand-600' : 'text-white/90 hover:text-white'
             }`}
           >
-            Sign in
-          </a>
+            <LogIn className="h-4 w-4" /> Demo Login
+          </button>
           <a
             href="#signup"
             className="rounded-full bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 hover:shadow-md active:scale-95"
@@ -115,6 +118,15 @@ export default function Navbar() {
           >
             Get started free
           </a>
+          <button
+            onClick={() => {
+              setOpen(false);
+              demoLogin();
+            }}
+            className="block w-full rounded-full border border-ink-200 px-5 py-2.5 text-center text-sm font-semibold text-ink-700"
+          >
+            Demo Login
+          </button>
         </div>
       </div>
     </header>

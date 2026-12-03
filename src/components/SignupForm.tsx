@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { CheckCircle, Loader2, Send, ShieldCheck } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 
@@ -30,6 +31,7 @@ export default function SignupForm() {
   const [form, setForm] = useState<FormState>(emptyForm);
   const [status, setStatus] = useState<'idle' | 'submitting' | 'done' | 'error'>('idle');
   const [errorMsg, setErrorMsg] = useState('');
+  const navigate = useNavigate();
 
   const update = (key: keyof FormState, value: string) =>
     setForm((f) => ({ ...f, [key]: value }));
@@ -206,6 +208,13 @@ export default function SignupForm() {
                   <ShieldCheck className="h-3.5 w-3.5 text-brand-500" />
                   We'll never share your info. No credit card required.
                 </p>
+                <button
+                  type="button"
+                  onClick={() => navigate('/app/schedule')}
+                  className="w-full rounded-full border border-ink-200 py-2.5 text-sm font-semibold text-ink-700 transition hover:border-grape-400 hover:text-grape-700"
+                >
+                  Or try the Demo Login
+                </button>
               </form>
             </div>
           )}

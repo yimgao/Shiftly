@@ -17,6 +17,19 @@ export default {
           900: '#14402d',
           950: '#09241a',
         },
+        grape: {
+          50: '#f4f0f9',
+          100: '#e9e0f4',
+          200: '#d3bfec',
+          300: '#b395de',
+          400: '#8f66c9',
+          500: '#7547b3',
+          600: '#63389b',
+          700: '#4d2b79',
+          800: '#3a1f5e',
+          900: '#260A4A',
+          950: '#180531',
+        },
         ink: {
           50: '#f6f7f8',
           100: '#eceef1',
@@ -45,6 +58,9 @@ export default {
           400: '#fbbf24',
           500: '#f59e0b',
         },
+      },
+      boxShadow: {
+        card: '0 1px 3px rgba(19, 26, 38, 0.06), 0 1px 2px rgba(19, 26, 38, 0.04)',
       },
       fontFamily: {
         sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],

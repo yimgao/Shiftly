@@ -1,0 +1,109 @@
+import { NavLink, Outlet } from 'react-router-dom';
+import {
+  Home as HomeIcon,
+  Rocket,
+  CalendarDays,
+  ListChecks,
+  Users,
+  Bell,
+  Search,
+  ChevronsLeft,
+} from 'lucide-react';
+import { useDashboard } from '@/lib/dashboard';
+
+const navItems = [
+  { to: '/app/quick-start', label: 'Quick Start', icon: Rocket },
+  { to: '/app/schedule', label: 'Schedule', icon: CalendarDays },
+  { to: '/app/checklists', label: 'Checklists', icon: ListChecks },
+  { to: '/app/team', label: 'Team', icon: Users },
+];
+
+export default function AppLayout() {
+  const { data } = useDashboard();
+  const remaining = data.onboarding.filter((t) => !t.done).length;
+
+  return (
+    <div className="flex min-h-screen bg-[#F7F8FA] font-sans text-ink-800">
+      <aside className="fixed inset-y-0 left-0 z-40 flex w-64 flex-col bg-grape-900 text-white">
+        <div className="flex h-16 items-center gap-2.5 px-6">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/10">
+            <HomeIcon className="h-5 w-5 text-white" />
+          </span>
+          <span className="font-display text-lg font-bold">Shiftly</span>
+        </div>
+
+        <nav className="mt-4 flex-1 space-y-1 px-3">
+          {navItems.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              className={({ isActive }) =>
+                `flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors ${
+                  isActive
+                    ? 'bg-white/15 text-white'
+                    : 'text-grape-100 hover:bg-white/5 hover:text-white'
+                }`
+              }
+            >
+              <item.icon className="h-[18px] w-[18px]" />
+              {item.label}
+              {item.label === 'Quick Start' && remaining > 0 && (
+                <span className="ml-auto rounded-full bg-coral-500 px-2 py-0.5 text-[11px] font-bold">
+                  {remaining}
+                </span>
+              )}
+            </NavLink>
+          ))}
+        </nav>
+
+        <div className="mx-3 mb-4 rounded-2xl bg-white/5 p-4">
+          <p className="text-xs font-semibold text-white">Free trial · 12 days left</p>
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/15">
+            <div className="h-full w-2/3 rounded-full bg-brand-400" />
+          </div>
+          <a
+            href="/#pricing"
+            className="mt-3 block rounded-full bg-brand-500 py-2 text-center text-xs font-bold text-white transition hover:bg-brand-400"
+          >
+            Upgrade plan
+          </a>
+        </div>
+
+        <div className="flex items-center gap-3 border-t border-white/10 px-5 py-4">
+          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-coral-500 text-xs font-bold">
+            JM
+          </span>
+          <div className="text-xs">
+            <p className="font-semibold text-white">Jordan Miles</p>
+            <p className="text-grape-200">Rosedale Café</p>
+          </div>
+          <ChevronsLeft className="ml-auto h-4 w-4 text-grape-300" />
+        </div>
+      </aside>
+
+      <div className="ml-64 flex min-h-screen flex-1 flex-col">
+        <header className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b border-ink-100 bg-white/80 px-6 backdrop-blur">
+          <div className="relative w-full max-w-sm">
+            <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" />
+            <input
+              type="search"
+              placeholder="Search employees, shifts…"
+              className="w-full rounded-full border border-ink-100 bg-[#F7F8FA] py-2 pl-10 pr-4 text-sm outline-none transition focus:border-grape-400 focus:bg-white focus:ring-2 focus:ring-grape-500/15"
+            />
+          </div>
+          <button
+            aria-label="Notifications"
+            className="relative ml-auto rounded-full border border-ink-100 p-2.5 text-ink-500 transition hover:bg-ink-50"
+          >
+            <Bell className="h-4.5 w-4.5 h-5 w-5" />
+            <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-coral-500" />
+          </button>
+        </header>
+
+        <main className="flex-1 p-6 lg:p-8">
+          <Outlet />
+        </main>
+      </div>
+    </div>
+  );
+}

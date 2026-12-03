@@ -1,25 +1,25 @@
-import Navbar from '@/components/Navbar';
-import Hero from '@/components/Hero';
-import Features from '@/components/Features';
-import Testimonials from '@/components/Testimonials';
-import Pricing from '@/components/Pricing';
-import FAQ from '@/components/FAQ';
-import SignupForm from '@/components/SignupForm';
-import Footer from '@/components/Footer';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import Landing from '@/pages/Landing';
+import AppLayout from '@/components/dashboard/AppLayout';
+import QuickStart from '@/components/dashboard/QuickStart';
+import Schedule from '@/components/dashboard/Schedule';
+import Checklists from '@/components/dashboard/Checklists';
+import Team from '@/components/dashboard/Team';
 
 export default function App() {
   return (
-    <div className="min-h-screen bg-white font-sans antialiased">
-      <Navbar />
-      <main>
-        <Hero />
-        <Features />
-        <Testimonials />
-        <Pricing />
-        <FAQ />
-        <SignupForm />
-      </main>
-      <Footer />
-    </div>
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<Landing />} />
+        <Route path="/app" element={<AppLayout />}>
+          <Route index element={<Navigate to="/app/schedule" replace />} />
+          <Route path="quick-start" element={<QuickStart />} />
+          <Route path="schedule" element={<Schedule />} />
+          <Route path="checklists" element={<Checklists />} />
+          <Route path="team" element={<Team />} />
+        </Route>
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </BrowserRouter>
   );
 }
