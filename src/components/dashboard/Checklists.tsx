@@ -9,7 +9,7 @@ import {
   ChevronLeft,
   ChevronRight,
 } from 'lucide-react';
-import { useDashboard, dateKey, todayKey, formatDateLong } from '@/lib/dashboard';
+import { useDashboard, dateKey, todayKey, formatDateLong, formatClock } from '@/lib/dashboard';
 
 export default function Checklists() {
   const { data, update, uid } = useDashboard();
@@ -46,13 +46,25 @@ export default function Checklists() {
               items: c.items.map((i) => {
                 if (i.id !== itemId) return i;
                 const done = !isDoneOn(itemId, i.completedOn);
+                const completedOn = done
+                  ? [...new Set([...i.completedOn, selectedDate])]
+                  : i.completedOn.filter((day) => day !== selectedDate);
+                const completedBy = { ...i.completedBy };
+                const completedAt = { ...i.completedAt };
+                if (done) {
+                  completedBy[selectedDate] = 'Manager';
+                  completedAt[selectedDate] = new Date().toISOString();
+                } else {
+                  delete completedBy[selectedDate];
+                  delete completedAt[selectedDate];
+                }
                 return {
                   ...i,
                   // The item's "live" state follows the selected day.
                   done,
-                  completedOn: done
-                    ? [...new Set([...i.completedOn, selectedDate])]
-                    : i.completedOn.filter((day) => day !== selectedDate),
+                  completedOn,
+                  completedBy,
+                  completedAt,
                 };
               }),
             }
@@ -74,7 +86,10 @@ export default function Checklists() {
       checklists: d.checklists.map((c) =>
         c.id !== listId
           ? c
-          : { ...c, items: [...c.items, { id: uid(), label, done: false, completedOn: [] }] }
+          : {
+              ...c,
+              items: [...c.items, { id: uid(), label, done: false, completedOn: [], completedBy: {}, completedAt: {} }],
+            }
       ),
     }));
     setNewTask((n) => ({ ...n, [listId]: '' }));
@@ -209,6 +224,8 @@ export default function Checklists() {
                   <ul className="border-t border-ink-50 px-6 py-3">
                     {list.items.map((item) => {
                       const doneOnSelected = isDoneOn(item.id, item.completedOn);
+                      const completedBy = item.completedBy?.[selectedDate];
+                      const completedAt = item.completedAt?.[selectedDate];
                       return (
                         <li
                           key={item.id}
@@ -220,13 +237,21 @@ export default function Checklists() {
                             onChange={() => toggleItem(list.id, item.id)}
                             className="h-5 w-5 cursor-pointer rounded border-ink-300 text-grape-600 accent-grape-700"
                           />
-                          <span
-                            className={`flex-1 text-sm ${
-                              doneOnSelected ? 'text-ink-400 line-through' : 'text-ink-800'
-                            }`}
-                          >
-                            {item.label}
-                          </span>
+                          <div className="min-w-0 flex-1">
+                            <span
+                              className={`block text-sm ${
+                                doneOnSelected ? 'text-ink-400 line-through' : 'text-ink-800'
+                              }`}
+                            >
+                              {item.label}
+                            </span>
+                            {doneOnSelected && (completedBy || completedAt) && (
+                              <span className="mt-0.5 block text-[11px] font-medium text-brand-600">
+                                Completed by {completedBy ?? 'Manager'}
+                                {completedAt && ` • ${formatClock(completedAt)}`}
+                              </span>
+                            )}
+                          </div>
                           {item.completedOn.length > 0 && !doneOnSelected && (
                             <span className="hidden rounded-full bg-brand-50 px-2.5 py-0.5 text-[11px] font-semibold text-brand-600 sm:inline">
                               Done {item.completedOn.length === 1 ? 'once' : `${item.completedOn.length}×`}

@@ -115,6 +115,7 @@ export default function Schedule() {
           end: draft.end,
           role: draft.role,
           week: key,
+          status: 'draft',
         });
       }
       return {

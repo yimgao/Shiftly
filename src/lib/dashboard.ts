@@ -1,4 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { getSupabase } from '@/lib/supabase';
+import { useAuth } from '@/lib/useAuth';
+import { syncToSupabase } from '@/lib/dashboard-sync';
 
 export type Shift = {
   id: string;
@@ -8,13 +11,18 @@ export type Shift = {
   end: string; // "17:00"
   role: string;
   week: string; // ISO date (Monday) of the week this shift belongs to
+  status: ShiftStatus;
 };
+
+export type ShiftStatus = 'draft' | 'published';
 
 export type Employee = {
   id: string;
   name: string;
   role: string;
   color: string;
+  /** Secret token used for the /staff/:token employee portal. */
+  accessToken: string;
 };
 
 export type ChecklistItem = {
@@ -23,6 +31,10 @@ export type ChecklistItem = {
   done: boolean;
   // Days (YYYY-MM-DD) on which this item was completed.
   completedOn: string[];
+  /** Who completed it, per day: YYYY-MM-DD -> "Ava" | "Manager". */
+  completedBy: Record<string, string>;
+  /** Completion timestamp per day: YYYY-MM-DD -> ISO string. */
+  completedAt: Record<string, string>;
 };
 
 export type Checklist = {
@@ -59,9 +71,26 @@ export const AVATAR_COLORS = [
   'bg-rose-500',
 ];
 
-const uid = () => Math.random().toString(36).slice(2, 10);
+export const uid = () => Math.random().toString(36).slice(2, 10);
 
-function mondayOf(d: Date): Date {
+/**
+ * Generates a staff portal access token. Mirrors the Postgres default
+ * (`encode(gen_random_bytes(12), 'hex')`) so Demo Mode and Supabase tokens
+ * look the same.
+ */
+export function makeAccessToken(): string {
+  const bytes = new Uint8Array(12);
+  if (typeof crypto !== 'undefined' && 'getRandomValues' in crypto) {
+    crypto.getRandomValues(bytes);
+  } else {
+    for (let i = 0; i < bytes.length; i += 1) {
+      bytes[i] = Math.floor(Math.random() * 256);
+    }
+  }
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+export function mondayOf(d: Date): Date {
   const date = new Date(d);
   const day = date.getDay();
   const diff = date.getDate() - day + (day === 0 ? -6 : 1);
@@ -71,7 +100,10 @@ function mondayOf(d: Date): Date {
 }
 
 export function weekKey(monday: Date): string {
-  return monday.toISOString().slice(0, 10);
+  const y = monday.getFullYear();
+  const m = String(monday.getMonth() + 1).padStart(2, '0');
+  const d = String(monday.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
 }
 
 /** Local calendar day as YYYY-MM-DD (avoids the UTC shift of toISOString). */
@@ -99,27 +131,92 @@ export function formatDateLong(d: Date): string {
   });
 }
 
-function defaultData(): DashboardData {
+/** Hours between two "HH:MM" strings, rounded to the nearest half hour. */
+export function hoursBetween(start: string, end: string): number {
+  if (!start || !end) return 0;
+  const [sh, sm] = start.split(':').map(Number);
+  const [eh, em] = end.split(':').map(Number);
+  if ([sh, sm, eh, em].some((n) => Number.isNaN(n))) return 0;
+  const mins = eh * 60 + em - (sh * 60 + sm);
+  return Math.max(0, Math.round((mins / 60) * 2) / 2);
+}
+
+export const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+export const DAY_SHORT = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+export function weekDates(week: string): Date[] {
+  const [y, m, d] = week.split('-').map(Number);
+  const monday = new Date(y, m - 1, d);
+  return Array.from({ length: 7 }, (_, i) => {
+    const date = new Date(monday);
+    date.setDate(monday.getDate() + i);
+    return date;
+  });
+}
+
+export function formatTime12(time: string): string {
+  if (!time) return '';
+  const [h, m] = time.split(':').map(Number);
+  if (Number.isNaN(h)) return time;
+  const period = h >= 12 ? 'PM' : 'AM';
+  const hour = h % 12 === 0 ? 12 : h % 12;
+  return m ? `${hour}:${String(m).padStart(2, '0')} ${period}` : `${hour} ${period}`;
+}
+
+/** "7:15 AM" style stamp used by the checklist completion metadata. */
+export function formatClock(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+}
+
+// ---------------------------------------------------------------------------
+// Default seed data
+// ---------------------------------------------------------------------------
+
+export const DEFAULT_OPENING_TASKS = [
+  'Unlock doors & disarm alarm',
+  'Turn on espresso machine & preheat ovens',
+  'Count opening till / verify float',
+  'Stock pastry case and cups',
+  'Check restrooms & seating area',
+];
+
+export const DEFAULT_CLOSING_TASKS = [
+  'Count and reconcile all registers',
+  'Clean machines and prep stations',
+  'Take out trash & recycling',
+  'Set alarm & lock doors',
+];
+
+/** Deterministic mock access token so /staff/:token works in Demo Mode. */
+export function mockAccessToken(id: string): string {
+  let h = 0;
+  for (let i = 0; i < id.length; i += 1) {
+    h = (h * 31 + id.charCodeAt(i)) >>> 0;
+  }
+  return `demo${id}${h.toString(16).padStart(8, '0')}`.slice(0, 24);
+}
+
+export function defaultData(): DashboardData {
   const employees: Employee[] = [
-    { id: 'e1', name: 'Ava Martinez', role: 'Barista', color: AVATAR_COLORS[0] },
-    { id: 'e2', name: 'Leo Kim', role: 'Cashier', color: AVATAR_COLORS[1] },
-    { id: 'e3', name: 'Nia Patel', role: 'Shift Lead', color: AVATAR_COLORS[2] },
-    { id: 'e4', name: 'Sam Turner', role: 'Baker', color: AVATAR_COLORS[3] },
+    { id: 'e1', name: 'Ava Martinez', role: 'Barista', color: AVATAR_COLORS[0], accessToken: mockAccessToken('e1') },
+    { id: 'e2', name: 'Leo Kim', role: 'Cashier', color: AVATAR_COLORS[1], accessToken: mockAccessToken('e2') },
+    { id: 'e3', name: 'Nia Patel', role: 'Shift Lead', color: AVATAR_COLORS[2], accessToken: mockAccessToken('e3') },
+    { id: 'e4', name: 'Sam Turner', role: 'Baker', color: AVATAR_COLORS[3], accessToken: mockAccessToken('e4') },
   ];
 
   const thisWeek = weekKey(mondayOf(new Date()));
 
   const shifts: Shift[] = [
-    { id: uid(), employeeId: 'e1', day: 0, start: '07:00', end: '12:00', role: 'Barista', week: thisWeek },
-    { id: uid(), employeeId: 'e1', day: 2, start: '07:00', end: '13:00', role: 'Barista', week: thisWeek },
-    { id: uid(), employeeId: 'e2', day: 1, start: '11:00', end: '17:00', role: 'Cashier', week: thisWeek },
-    { id: uid(), employeeId: 'e2', day: 4, start: '11:00', end: '18:00', role: 'Cashier', week: thisWeek },
-    { id: uid(), employeeId: 'e3', day: 3, start: '06:30', end: '14:30', role: 'Shift Lead', week: thisWeek },
-    { id: uid(), employeeId: 'e4', day: 0, start: '05:00', end: '11:00', role: 'Baker', week: thisWeek },
-    { id: uid(), employeeId: 'e4', day: 3, start: '05:00', end: '11:00', role: 'Baker', week: thisWeek },
+    { id: uid(), employeeId: 'e1', day: 0, start: '07:00', end: '12:00', role: 'Barista', week: thisWeek, status: 'published' },
+    { id: uid(), employeeId: 'e1', day: 2, start: '07:00', end: '13:00', role: 'Barista', week: thisWeek, status: 'published' },
+    { id: uid(), employeeId: 'e2', day: 1, start: '11:00', end: '17:00', role: 'Cashier', week: thisWeek, status: 'published' },
+    { id: uid(), employeeId: 'e2', day: 4, start: '11:00', end: '18:00', role: 'Cashier', week: thisWeek, status: 'published' },
+    { id: uid(), employeeId: 'e3', day: 3, start: '06:30', end: '14:30', role: 'Shift Lead', week: thisWeek, status: 'published' },
+    { id: uid(), employeeId: 'e4', day: 0, start: '05:00', end: '11:00', role: 'Baker', week: thisWeek, status: 'published' },
+    { id: uid(), employeeId: 'e4', day: 3, start: '05:00', end: '11:00', role: 'Baker', week: thisWeek, status: 'published' },
   ];
-
-  const today = todayKey();
 
   return {
     onboarding: [
@@ -130,78 +227,344 @@ function defaultData(): DashboardData {
     ],
     employees,
     shifts,
-    publishedWeeks: [],
+    publishedWeeks: [thisWeek],
     checklists: [
       {
-        id: uid(),
+        id: 'opening',
         title: 'Opening',
-        items: [
-          { id: uid(), label: 'Unlock doors & disarm alarm', done: true, completedOn: [today] },
-          { id: uid(), label: 'Turn on espresso machine & preheat ovens', done: true, completedOn: [today] },
-          { id: uid(), label: 'Count opening till / verify float', done: false, completedOn: [] },
-          { id: uid(), label: 'Stock pastry case and cups', done: false, completedOn: [] },
-          { id: uid(), label: 'Check restrooms & seating area', done: false, completedOn: [] },
-        ],
+        items: DEFAULT_OPENING_TASKS.map((label) => ({
+          id: uid(),
+          label,
+          done: false,
+          completedOn: [],
+          completedBy: {},
+          completedAt: {},
+        })),
       },
       {
-        id: uid(),
+        id: 'closing',
         title: 'Closing',
-        items: [
-          { id: uid(), label: 'Count and reconcile all registers', done: false, completedOn: [] },
-          { id: uid(), label: 'Clean machines and prep stations', done: false, completedOn: [] },
-          { id: uid(), label: 'Take out trash & recycling', done: false, completedOn: [] },
-          { id: uid(), label: 'Set alarm & lock doors', done: false, completedOn: [] },
-        ],
+        items: DEFAULT_CLOSING_TASKS.map((label) => ({
+          id: uid(),
+          label,
+          done: false,
+          completedOn: [],
+          completedBy: {},
+          completedAt: {},
+        })),
       },
     ],
     checklistLog: {},
   };
 }
 
-const STORAGE_KEY = 'shiftly-dashboard-v1';
+// ---------------------------------------------------------------------------
+// Local (Demo Mode) adapter
+// ---------------------------------------------------------------------------
+
+export const STORAGE_KEY = 'shiftly-dashboard-v1';
 
 /**
- * Fills in fields added after v1 (shift.week, checklist item completions and the
- * per-day checklist log) so persisted data from an earlier session still loads.
+ * Fills in fields added after v1 (shift.week / status, access tokens, checklist
+ * item completions and the per-day checklist log) so persisted data from an
+ * earlier session still loads.
  */
-function migrate(raw: DashboardData): DashboardData {
+export function migrate(raw: DashboardData): DashboardData {
   const thisWeek = weekKey(mondayOf(new Date()));
   const today = todayKey();
 
-  const shifts = raw.shifts.map((s) => ({ ...s, week: s.week ?? thisWeek }));
+  const shifts = raw.shifts.map((s) => ({
+    ...s,
+    week: s.week ?? thisWeek,
+    status: s.status ?? 'published',
+  }));
 
-  const checklists = raw.checklists.map((c) => ({
+  const employees = (raw.employees ?? []).map((e) => ({
+    ...e,
+    accessToken: e.accessToken ?? mockAccessToken(e.id),
+  }));
+
+  const checklists = (raw.checklists ?? []).map((c) => ({
     ...c,
-    items: c.items.map((i) => ({
+    items: (c.items ?? []).map((i) => ({
       ...i,
       completedOn: i.completedOn ?? (i.done ? [today] : []),
+      completedBy: i.completedBy ?? {},
+      completedAt: i.completedAt ?? {},
     })),
   }));
 
   return {
     ...raw,
+    employees,
     shifts,
+    publishedWeeks: raw.publishedWeeks ?? [],
     checklists,
     checklistLog: raw.checklistLog ?? {},
   };
 }
 
-export function useDashboard() {
-  const [data, setData] = useState<DashboardData>(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) return migrate(JSON.parse(raw) as DashboardData);
-    } catch {
-      // fall through to defaults
-    }
-    return defaultData();
+export function loadLocalData(): DashboardData {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return migrate(JSON.parse(raw) as DashboardData);
+  } catch {
+    // fall through to defaults
+  }
+  return defaultData();
+}
+
+export function saveLocalData(data: DashboardData): void {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  } catch {
+    // storage unavailable (private mode) — ignore
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Supabase adapter
+// ---------------------------------------------------------------------------
+
+type SupabaseRow = Record<string, unknown>;
+
+function asString(v: unknown, fallback = ''): string {
+  return typeof v === 'string' ? v : fallback;
+}
+
+function asNumber(v: unknown, fallback = 0): number {
+  return typeof v === 'number' ? v : fallback;
+}
+
+function toEmployees(rows: SupabaseRow[]): Employee[] {
+  return rows.map((r) => ({
+    id: asString(r.id),
+    name: asString(r.name),
+    role: asString(r.role),
+    color: asString(r.color, AVATAR_COLORS[0]),
+    accessToken: asString(r.access_token),
+  }));
+}
+
+function toShifts(rows: SupabaseRow[]): Shift[] {
+  return rows.map((r) => ({
+    id: asString(r.id),
+    employeeId: asString(r.employee_id),
+    day: asNumber(r.day_index),
+    start: asString(r.start_time),
+    end: asString(r.end_time),
+    role: asString(r.role),
+    week: asString(r.week),
+    status: (asString(r.status, 'draft') as ShiftStatus),
+  }));
+}
+
+/**
+ * Loads every row owned by the signed-in manager and folds it into the same
+ * shape the local adapter uses.
+ */
+export async function loadSupabaseData(userId: string): Promise<DashboardData> {
+  const supabase = getSupabase();
+  if (!supabase) throw new Error('Supabase is not configured for this deployment.');
+
+  const [employeesRes, shiftsRes, itemsRes, logsRes] = await Promise.all([
+    supabase.from('employees').select('*').eq('user_id', userId),
+    supabase.from('shifts').select('*').eq('user_id', userId),
+    supabase.from('checklist_items').select('*').eq('user_id', userId),
+    supabase.from('checklist_logs').select('*').eq('user_id', userId),
+  ]);
+
+  const firstError = employeesRes.error ?? shiftsRes.error ?? itemsRes.error ?? logsRes.error;
+  if (firstError) throw new Error(firstError.message);
+
+  const employees = toEmployees((employeesRes.data ?? []) as SupabaseRow[]);
+  const shifts = toShifts((shiftsRes.data ?? []) as SupabaseRow[]);
+
+  // Group checklist items into Opening / Closing lists.
+  const itemRows = ((itemsRes.data ?? []) as SupabaseRow[]).slice().sort((a, b) => {
+    const ca = asString(a.category);
+    const cb = asString(b.category);
+    if (ca !== cb) return ca === 'Opening' ? -1 : cb === 'Opening' ? 1 : 0;
+    return asNumber(a.sort_order) - asNumber(b.sort_order);
   });
 
+  const categoryOrder: string[] = [];
+  for (const row of itemRows) {
+    const cat = asString(row.category);
+    if (!categoryOrder.includes(cat)) categoryOrder.push(cat);
+  }
+  if (!categoryOrder.includes('Opening')) categoryOrder.unshift('Opening');
+  if (!categoryOrder.includes('Closing')) categoryOrder.push('Closing');
+
+  const checklists: Checklist[] = categoryOrder.map((cat) => ({
+    id: cat.toLowerCase(),
+    title: cat,
+    items: itemRows
+      .filter((r) => asString(r.category) === cat)
+      .map((r) => {
+        const id = asString(r.id);
+        const logs = ((logsRes.data ?? []) as SupabaseRow[]).filter(
+          (l) => asString(l.item_id) === id,
+        );
+        const completedOn: string[] = [];
+        const completedBy: Record<string, string> = {};
+        const completedAt: Record<string, string> = {};
+        for (const log of logs) {
+          const date = asString(log.completed_date);
+          completedOn.push(date);
+          completedBy[date] = asString(log.completed_by, 'Manager');
+          completedAt[date] = asString(log.completed_at);
+        }
+        return {
+          id,
+          label: asString(r.title),
+          done: completedOn.includes(todayKey()),
+          completedOn,
+          completedBy,
+          completedAt,
+        };
+      }),
+  }));
+
+  const checklistLog: ChecklistLog = {};
+  for (const list of checklists) {
+    checklistLog[list.id] = {};
+    for (const item of list.items) {
+      checklistLog[list.id][item.id] = item.completedOn;
+    }
+  }
+
+  const publishedWeeks = Array.from(
+    new Set(shifts.filter((s) => s.status === 'published').map((s) => s.week)),
+  ).sort();
+
+  return {
+    onboarding: defaultData().onboarding,
+    employees,
+    shifts,
+    publishedWeeks,
+    checklists,
+    checklistLog,
+  };
+}
+
+/**
+ * Gives a brand-new account its default Opening/Closing checklist. Uses the
+ * `seed_default_checklist` RPC when available (idempotent, server-side) and
+ * falls back to a direct insert so the flow works on older projects.
+ */
+export async function seedSupabaseChecklist(userId: string): Promise<void> {
+  const supabase = getSupabase();
+  if (!supabase) return;
+
+  const { data, error } = await supabase
+    .from('checklist_items')
+    .select('id')
+    .eq('user_id', userId)
+    .limit(1);
+
+  if (error) return;
+  if ((data ?? []).length > 0) return;
+
+  const { error: rpcError } = await supabase.rpc('seed_default_checklist', {
+    p_user_id: userId,
+  });
+
+  if (!rpcError) return;
+
+  // Fallback: insert the rows directly.
+  const rows = [
+    ...DEFAULT_OPENING_TASKS.map((title, i) => ({
+      user_id: userId,
+      category: 'Opening',
+      title,
+      sort_order: i + 1,
+    })),
+    ...DEFAULT_CLOSING_TASKS.map((title, i) => ({
+      user_id: userId,
+      category: 'Closing',
+      title,
+      sort_order: i + 1,
+    })),
+  ];
+
+  await supabase.from('checklist_items').insert(rows);
+}
+
+// ---------------------------------------------------------------------------
+// Hook
+// ---------------------------------------------------------------------------
+
+export type DashboardMode = 'local' | 'supabase';
+
+export function useDashboard() {
+  const { user, demoMode } = useAuth();
+  const [data, setData] = useState<DashboardData>(() => defaultData());
+  const [mode, setMode] = useState<DashboardMode>('local');
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  const useSupabase = Boolean(user) && !demoMode;
+
+  // Keep a snapshot of the last synced state so we can diff against it.
+  const syncedRef = useRef<DashboardData | null>(null);
+
+  // Load the right source whenever the auth state changes.
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-  }, [data]);
+    let cancelled = false;
 
-  const update = (fn: (d: DashboardData) => DashboardData) => setData((d) => fn(d));
+    if (!useSupabase || !user) {
+      setMode('local');
+      setData(loadLocalData());
+      setError(null);
+      syncedRef.current = null;
+      return;
+    }
 
-  return { data, update, uid, mondayOf, AVATAR_COLORS };
+    setMode('supabase');
+    setLoading(true);
+    setError(null);
+    syncedRef.current = null;
+
+    (async () => {
+      try {
+        await seedSupabaseChecklist(user.id);
+        const loaded = await loadSupabaseData(user.id);
+        if (cancelled) return;
+        setData(loaded);
+        syncedRef.current = loaded;
+      } catch (err) {
+        if (cancelled) return;
+        setError(err instanceof Error ? err.message : 'Could not load your data.');
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [useSupabase, user]);
+
+  // Persist only in Demo Mode — Supabase is the source of truth otherwise.
+  useEffect(() => {
+    if (mode === 'local') saveLocalData(data);
+  }, [data, mode]);
+
+  const update = (fn: (d: DashboardData) => DashboardData) => {
+    setData((previous) => {
+      const next = fn(previous);
+
+      if (mode === 'supabase' && user) {
+        const baseline = syncedRef.current ?? previous;
+        void syncToSupabase(user.id, baseline, next, setError).then(() => {
+          syncedRef.current = next;
+        });
+      }
+
+      return next;
+    });
+  };
+
+  return { data, update, mode, loading, error, uid, mondayOf, AVATAR_COLORS };
 }

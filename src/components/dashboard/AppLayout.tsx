@@ -1,4 +1,4 @@
-import { NavLink, Outlet } from 'react-router-dom';
+import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
   Home as HomeIcon,
   Rocket,
@@ -8,9 +8,10 @@ import {
   Bell,
   Search,
   X,
-  ChevronsLeft,
+  LogOut,
 } from 'lucide-react';
 import { useDashboard } from '@/lib/dashboard';
+import { useAuth } from '@/lib/useAuth';
 import { SearchProvider } from '@/lib/search';
 import { useSearch } from '@/lib/useSearch';
 
@@ -44,6 +45,48 @@ function SearchBar() {
           <X className="h-3.5 w-3.5" />
         </button>
       )}
+    </div>
+  );
+}
+
+function AccountFooter() {
+  const { user, demoMode, signOut } = useAuth();
+  const navigate = useNavigate();
+
+  const label = user?.email ?? (demoMode ? 'Demo Mode' : 'Guest');
+  const initials = user?.email
+    ? user.email.slice(0, 2).toUpperCase()
+    : demoMode
+      ? 'DM'
+      : 'GU';
+  const storeName = 'Rosedale Café';
+
+  const handleSignOut = async () => {
+    await signOut();
+    navigate('/login', { replace: true });
+  };
+
+  return (
+    <div className="border-t border-white/10 px-4 py-4">
+      <div className="flex items-center gap-3">
+        <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-coral-500 text-xs font-bold">
+          {initials}
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-xs font-semibold text-white" title={label}>
+            {label}
+          </p>
+          <p className="truncate text-[11px] text-grape-200">{storeName}</p>
+        </div>
+      </div>
+      <button
+        type="button"
+        onClick={handleSignOut}
+        className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-white/10 py-2 text-xs font-bold text-white transition hover:bg-white/20"
+      >
+        <LogOut className="h-3.5 w-3.5" />
+        {demoMode ? 'Exit Demo Mode' : 'Sign out'}
+      </button>
     </div>
   );
 }
@@ -99,16 +142,7 @@ function Shell() {
           </a>
         </div>
 
-        <div className="flex items-center gap-3 border-t border-white/10 px-5 py-4">
-          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-coral-500 text-xs font-bold">
-            JM
-          </span>
-          <div className="text-xs">
-            <p className="font-semibold text-white">Jordan Miles</p>
-            <p className="text-grape-200">Rosedale Café</p>
-          </div>
-          <ChevronsLeft className="ml-auto h-4 w-4 text-grape-300" />
-        </div>
+        <AccountFooter />
       </aside>
 
       <div className="ml-64 flex min-h-screen min-w-0 flex-1 flex-col">

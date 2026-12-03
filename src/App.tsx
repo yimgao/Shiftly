@@ -1,25 +1,39 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { AuthProvider } from '@/lib/auth';
+import RequireAuth from '@/components/RequireAuth';
 import Landing from '@/pages/Landing';
+import Login from '@/pages/Login';
+import StaffPortal from '@/pages/StaffPortal';
 import AppLayout from '@/components/dashboard/AppLayout';
-import QuickStart from '@/components/dashboard/QuickStart';
 import Schedule from '@/components/dashboard/Schedule';
-import Checklists from '@/components/dashboard/Checklists';
 import Team from '@/components/dashboard/Team';
+import Checklists from '@/components/dashboard/Checklists';
+import QuickStart from '@/components/dashboard/QuickStart';
 
 export default function App() {
   return (
     <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<Landing />} />
-        <Route path="/app" element={<AppLayout />}>
-          <Route index element={<Navigate to="/app/schedule" replace />} />
-          <Route path="quick-start" element={<QuickStart />} />
-          <Route path="schedule" element={<Schedule />} />
-          <Route path="checklists" element={<Checklists />} />
-          <Route path="team" element={<Team />} />
-        </Route>
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+      <AuthProvider>
+        <Routes>
+          <Route path="/" element={<Landing />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/staff/:token" element={<StaffPortal />} />
+          <Route
+            path="/app"
+            element={
+              <RequireAuth>
+                <AppLayout />
+              </RequireAuth>
+            }
+          >
+            <Route index element={<Schedule />} />
+            <Route path="schedule" element={<Schedule />} />
+            <Route path="team" element={<Team />} />
+            <Route path="checklists" element={<Checklists />} />
+            <Route path="start" element={<QuickStart />} />
+          </Route>
+        </Routes>
+      </AuthProvider>
     </BrowserRouter>
   );
 }

@@ -119,7 +119,7 @@ export default function Hero() {
                         {d.day}
                       </span>
                       <span className="text-[11px] text-ink-400">
-                        {d.shifts.reduce((a, s) => a + 1, 0)} on shift
+                        {d.shifts.length} on shift
                       </span>
                     </div>
                     <div className="flex flex-wrap gap-2">

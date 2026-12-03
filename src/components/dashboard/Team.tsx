@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Plus, Trash2, X, Pencil, Users, SearchX } from 'lucide-react';
-import { useDashboard, AVATAR_COLORS } from '@/lib/dashboard';
+import { Plus, Trash2, X, Pencil, Users, SearchX, Link2, Check } from 'lucide-react';
+import { useDashboard, AVATAR_COLORS, makeAccessToken, type Employee } from '@/lib/dashboard';
 import { useSearch } from '@/lib/useSearch';
 import { matchesEmployee } from '@/lib/searchUtils';
 
@@ -14,6 +14,8 @@ export default function Team() {
   const [showModal, setShowModal] = useState(false);
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const [error, setError] = useState('');
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [copiedUrl, setCopiedUrl] = useState<string | null>(null);
 
   const visibleEmployees = useMemo(
     () => data.employees.filter((e) => matchesEmployee(e, query)),
@@ -54,7 +56,7 @@ export default function Team() {
         ...d,
         employees: [
           ...d.employees,
-          { id: uid(), name: draft.name.trim(), role: draft.role.trim(), color: draft.color },
+          { id: uid(), name: draft.name.trim(), role: draft.role.trim(), color: draft.color, accessToken: makeAccessToken() },
         ],
       };
     });
@@ -67,6 +69,37 @@ export default function Team() {
       employees: d.employees.filter((e) => e.id !== id),
       shifts: d.shifts.filter((s) => s.employeeId !== id),
     }));
+
+  const copyStaffLink = async (emp: Employee) => {
+    const url = `${window.location.origin}/staff/${emp.accessToken}`;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url);
+      } else {
+        // Fallback for browsers without the async clipboard API.
+        const field = document.createElement('textarea');
+        field.value = url;
+        field.setAttribute('readonly', '');
+        field.style.position = 'fixed';
+        field.style.opacity = '0';
+        document.body.appendChild(field);
+        field.select();
+        document.execCommand('copy');
+        document.body.removeChild(field);
+      }
+      setCopiedId(emp.id);
+      setCopiedUrl(url);
+      window.setTimeout(() => {
+        setCopiedId((prev) => (prev === emp.id ? null : prev));
+        setCopiedUrl((prev) => (prev === url ? null : prev));
+      }, 2000);
+    } catch {
+      // Clipboard blocked (insecure context / permissions) — surface the URL
+      // on screen so it can still be copied by hand.
+      setCopiedId(emp.id);
+      setCopiedUrl(url);
+    }
+  };
 
   return (
     <div className="mx-auto max-w-4xl">
@@ -142,6 +175,29 @@ export default function Team() {
                     {shiftCount} shift{shiftCount !== 1 ? 's' : ''}
                   </span>
                   <button
+                    onClick={() => void copyStaffLink(emp)}
+                    className={`flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-bold transition ${
+                      copiedId === emp.id
+                        ? 'bg-brand-50 text-brand-600'
+                        : 'text-ink-400 hover:bg-grape-50 hover:text-grape-600'
+                    }`}
+                    aria-label={`Copy staff link for ${emp.name}`}
+                    title={`Copy staff link for ${emp.name}`}
+                  >
+                    {copiedId === emp.id ? (
+                      <>
+                        <Check className="h-4 w-4" />
+                        Copied!
+                      </>
+                    ) : (
+                      <>
+                        <Link2 className="h-4 w-4" />
+                        <span className="hidden sm:inline">Copy Staff Link</span>
+                        <span className="sm:hidden">Link</span>
+                      </>
+                    )}
+                  </button>
+                  <button
                     onClick={() => openEdit(emp.id)}
                     className="rounded-lg p-2 text-ink-400 transition hover:bg-grape-50 hover:text-grape-600"
                     aria-label={`Edit ${emp.name}`}
@@ -161,6 +217,19 @@ export default function Team() {
           </ul>
         )}
       </div>
+
+      {copiedUrl && (
+        <div
+          role="status"
+          className="fixed bottom-5 left-1/2 z-50 flex w-[min(92vw,28rem)] -translate-x-1/2 items-center gap-3 rounded-2xl border border-brand-100 bg-white px-4 py-3 shadow-lg"
+        >
+          <Check className="h-4 w-4 shrink-0 text-brand-600" />
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-bold text-ink-900">Staff link copied</p>
+            <p className="truncate text-[11px] text-ink-400">{copiedUrl}</p>
+          </div>
+        </div>
+      )}
 
       {showModal && (
         <div
