@@ -1,6 +1,8 @@
-import { useState } from 'react';
-import { Plus, Trash2, X, Pencil, Users } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Plus, Trash2, X, Pencil, Users, SearchX } from 'lucide-react';
 import { useDashboard, AVATAR_COLORS } from '@/lib/dashboard';
+import { useSearch } from '@/lib/useSearch';
+import { matchesEmployee } from '@/lib/searchUtils';
 
 type Draft = { id: string | null; name: string; role: string; color: string };
 
@@ -8,9 +10,15 @@ const emptyDraft: Draft = { id: null, name: '', role: '', color: AVATAR_COLORS[0
 
 export default function Team() {
   const { data, update, uid } = useDashboard();
+  const { query, isEmpty } = useSearch();
   const [showModal, setShowModal] = useState(false);
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const [error, setError] = useState('');
+
+  const visibleEmployees = useMemo(
+    () => data.employees.filter((e) => matchesEmployee(e, query)),
+    [data.employees, query]
+  );
 
   const openAdd = () => {
     setDraft({ ...emptyDraft, color: AVATAR_COLORS[data.employees.length % AVATAR_COLORS.length] });
@@ -66,7 +74,9 @@ export default function Team() {
         <div>
           <h1 className="font-display text-2xl font-bold text-ink-900">Team</h1>
           <p className="mt-0.5 text-sm text-ink-500">
-            {data.employees.length} employee{data.employees.length !== 1 ? 's' : ''}
+            {isEmpty
+              ? `${data.employees.length} employee${data.employees.length !== 1 ? 's' : ''}`
+              : `${visibleEmployees.length} of ${data.employees.length} employee${data.employees.length !== 1 ? 's' : ''} matching “${query.trim()}”`}
           </p>
         </div>
         <button
@@ -78,23 +88,39 @@ export default function Team() {
       </div>
 
       <div className="mt-6 rounded-2xl border border-ink-100 bg-white shadow-card">
-        {data.employees.length === 0 ? (
+        {visibleEmployees.length === 0 ? (
           <div className="flex flex-col items-center py-16 text-center">
-            <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-grape-50">
-              <Users className="h-7 w-7 text-grape-500" />
-            </span>
-            <p className="mt-4 font-display font-bold text-ink-900">No team members yet</p>
-            <p className="mt-1 text-sm text-ink-500">Add your first employee to start scheduling.</p>
-            <button
-              onClick={openAdd}
-              className="mt-5 rounded-full bg-grape-900 px-5 py-2.5 text-sm font-bold text-white"
-            >
-              Add employee
-            </button>
+            {isEmpty ? (
+              <>
+                <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-grape-50">
+                  <Users className="h-7 w-7 text-grape-500" />
+                </span>
+                <p className="mt-4 font-display font-bold text-ink-900">No team members yet</p>
+                <p className="mt-1 text-sm text-ink-500">
+                  Add your first employee to start scheduling.
+                </p>
+                <button
+                  onClick={openAdd}
+                  className="mt-5 rounded-full bg-grape-900 px-5 py-2.5 text-sm font-bold text-white"
+                >
+                  Add employee
+                </button>
+              </>
+            ) : (
+              <>
+                <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-ink-50">
+                  <SearchX className="h-7 w-7 text-ink-400" />
+                </span>
+                <p className="mt-4 font-display font-bold text-ink-900">No matches found</p>
+                <p className="mt-1 text-sm text-ink-500">
+                  No team member matches “{query.trim()}”. Try a different name or role.
+                </p>
+              </>
+            )}
           </div>
         ) : (
           <ul className="divide-y divide-ink-50">
-            {data.employees.map((emp) => {
+            {visibleEmployees.map((emp) => {
               const shiftCount = data.shifts.filter((s) => s.employeeId === emp.id).length;
               return (
                 <li key={emp.id} className="group flex items-center gap-4 px-6 py-4">

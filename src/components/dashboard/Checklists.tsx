@@ -1,11 +1,39 @@
-import { useState } from 'react';
-import { ChevronDown, Plus, Trash2, Sunrise, Moon } from 'lucide-react';
-import { useDashboard } from '@/lib/dashboard';
+import { useMemo, useState } from 'react';
+import {
+  ChevronDown,
+  Plus,
+  Trash2,
+  Sunrise,
+  Moon,
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight,
+} from 'lucide-react';
+import { useDashboard, dateKey, todayKey, formatDateLong } from '@/lib/dashboard';
 
 export default function Checklists() {
   const { data, update, uid } = useDashboard();
   const [openId, setOpenId] = useState<string | null>(data.checklists[0]?.id ?? null);
   const [newTask, setNewTask] = useState<Record<string, string>>({});
+  const [selectedDate, setSelectedDate] = useState<string>(todayKey());
+
+  const today = todayKey();
+
+  const isToday = selectedDate === today;
+  const selected = useMemo(() => {
+    const [y, m, d] = selectedDate.split('-').map(Number);
+    return new Date(y, m - 1, d);
+  }, [selectedDate]);
+
+  const shiftDay = (delta: number) => {
+    const next = new Date(selected);
+    next.setDate(next.getDate() + delta);
+    setSelectedDate(dateKey(next));
+  };
+
+  /** Whether an item is complete for the selected day. */
+  const isDoneOn = (itemId: string, completedOn: string[]) =>
+    completedOn.includes(selectedDate);
 
   const toggleItem = (listId: string, itemId: string) =>
     update((d) => ({
@@ -15,9 +43,27 @@ export default function Checklists() {
           ? c
           : {
               ...c,
-              items: c.items.map((i) => (i.id === itemId ? { ...i, done: !i.done } : i)),
+              items: c.items.map((i) => {
+                if (i.id !== itemId) return i;
+                const done = !isDoneOn(itemId, i.completedOn);
+                return {
+                  ...i,
+                  // The item's "live" state follows the selected day.
+                  done,
+                  completedOn: done
+                    ? [...new Set([...i.completedOn, selectedDate])]
+                    : i.completedOn.filter((day) => day !== selectedDate),
+                };
+              }),
             }
       ),
+      checklistLog: {
+        ...d.checklistLog,
+        [listId]: {
+          ...(d.checklistLog[listId] ?? {}),
+          [selectedDate]: d.checklistLog[listId]?.[selectedDate] ?? [],
+        },
+      },
     }));
 
   const addTask = (listId: string) => {
@@ -26,7 +72,9 @@ export default function Checklists() {
     update((d) => ({
       ...d,
       checklists: d.checklists.map((c) =>
-        c.id !== listId ? c : { ...c, items: [...c.items, { id: uid(), label, done: false }] }
+        c.id !== listId
+          ? c
+          : { ...c, items: [...c.items, { id: uid(), label, done: false, completedOn: [] }] }
       ),
     }));
     setNewTask((n) => ({ ...n, [listId]: '' }));
@@ -42,12 +90,65 @@ export default function Checklists() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <h1 className="font-display text-2xl font-bold text-ink-900">Checklists</h1>
-      <p className="mt-0.5 text-sm text-ink-500">Daily operational routines for your team.</p>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="font-display text-2xl font-bold text-ink-900">Checklists</h1>
+          <p className="mt-0.5 text-sm text-ink-500">
+            Daily operational routines for your team.
+          </p>
+        </div>
+
+        {/* Date selector — completions are tracked per calendar day. */}
+        <div className="flex items-center gap-2">
+          <div className="flex items-center rounded-full border border-ink-100 bg-white shadow-card">
+            <button
+              onClick={() => shiftDay(-1)}
+              className="rounded-l-full p-2.5 text-ink-500 transition hover:bg-ink-50"
+              aria-label="Previous day"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+            <label className="relative flex cursor-pointer items-center gap-2 px-2 py-2 text-sm font-semibold text-ink-700">
+              <CalendarDays className="h-4 w-4 text-grape-600" />
+              <span className="whitespace-nowrap">
+                {isToday ? 'Today' : formatDateLong(selected)}
+              </span>
+              <input
+                type="date"
+                value={selectedDate}
+                onChange={(e) => e.target.value && setSelectedDate(e.target.value)}
+                className="absolute inset-0 cursor-pointer opacity-0"
+                aria-label="Checklist date"
+              />
+            </label>
+            <button
+              onClick={() => shiftDay(1)}
+              className="rounded-r-full p-2.5 text-ink-500 transition hover:bg-ink-50"
+              aria-label="Next day"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
+          {!isToday && (
+            <button
+              onClick={() => setSelectedDate(today)}
+              className="rounded-full border border-ink-200 bg-white px-3.5 py-2 text-xs font-bold text-ink-600 transition hover:bg-ink-50"
+            >
+              Today
+            </button>
+          )}
+        </div>
+      </div>
+
+      {!isToday && (
+        <p className="mt-3 inline-flex rounded-full bg-amber2-100 px-4 py-1.5 text-xs font-semibold text-yellow-800">
+          Viewing {formatDateLong(selected)} — checkboxes reflect this day
+        </p>
+      )}
 
       <div className="mt-6 space-y-4">
         {data.checklists.map((list) => {
-          const done = list.items.filter((i) => i.done).length;
+          const done = list.items.filter((i) => isDoneOn(i.id, i.completedOn)).length;
           const pct = list.items.length ? Math.round((done / list.items.length) * 100) : 0;
           const isOpen = openId === list.id;
           const isOpening = list.title === 'Opening';
@@ -106,33 +207,42 @@ export default function Checklists() {
               >
                 <div className="overflow-hidden">
                   <ul className="border-t border-ink-50 px-6 py-3">
-                    {list.items.map((item) => (
-                      <li
-                        key={item.id}
-                        className="group flex items-center gap-3 border-b border-ink-50 py-2.5 last:border-0"
-                      >
-                        <input
-                          type="checkbox"
-                          checked={item.done}
-                          onChange={() => toggleItem(list.id, item.id)}
-                          className="h-5 w-5 cursor-pointer rounded border-ink-300 text-grape-600 accent-grape-700"
-                        />
-                        <span
-                          className={`flex-1 text-sm ${
-                            item.done ? 'text-ink-400 line-through' : 'text-ink-800'
-                          }`}
+                    {list.items.map((item) => {
+                      const doneOnSelected = isDoneOn(item.id, item.completedOn);
+                      return (
+                        <li
+                          key={item.id}
+                          className="group flex items-center gap-3 border-b border-ink-50 py-2.5 last:border-0"
                         >
-                          {item.label}
-                        </span>
-                        <button
-                          onClick={() => removeTask(list.id, item.id)}
-                          className="rounded-lg p-1.5 text-ink-300 opacity-0 transition group-hover:opacity-100 hover:bg-coral-50 hover:text-coral-500"
-                          aria-label={`Delete ${item.label}`}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      </li>
-                    ))}
+                          <input
+                            type="checkbox"
+                            checked={doneOnSelected}
+                            onChange={() => toggleItem(list.id, item.id)}
+                            className="h-5 w-5 cursor-pointer rounded border-ink-300 text-grape-600 accent-grape-700"
+                          />
+                          <span
+                            className={`flex-1 text-sm ${
+                              doneOnSelected ? 'text-ink-400 line-through' : 'text-ink-800'
+                            }`}
+                          >
+                            {item.label}
+                          </span>
+                          {item.completedOn.length > 0 && !doneOnSelected && (
+                            <span className="hidden rounded-full bg-brand-50 px-2.5 py-0.5 text-[11px] font-semibold text-brand-600 sm:inline">
+                              Done {item.completedOn.length === 1 ? 'once' : `${item.completedOn.length}×`}
+                            </span>
+                          )}
+                          <button
+                            onClick={() => removeTask(list.id, item.id)}
+                            className="rounded-lg p-1.5 text-ink-300 opacity-0 transition group-hover:opacity-100 hover:bg-coral-50 hover:text-coral-500 focus:opacity-100"
+                            aria-label={`Delete ${item.label}`}
+                            title={`Delete ${item.label}`}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </li>
+                      );
+                    })}
                   </ul>
                   <div className="flex items-center gap-2 px-6 pb-5">
                     <input

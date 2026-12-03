@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CheckCircle, Loader2, Send, ShieldCheck } from 'lucide-react';
-import { supabase } from '@/lib/supabase';
+import { getSupabase } from '@/lib/supabase';
 
 const teamSizes = ['1–5 people', '6–15 people', '16–50 people', '50+ people'];
 const industries = [
@@ -45,6 +45,13 @@ export default function SignupForm() {
     }
     setStatus('submitting');
     setErrorMsg('');
+
+    const supabase = getSupabase();
+    if (!supabase) {
+      setStatus('error');
+      setErrorMsg('Signups are temporarily unavailable. Please try again later.');
+      return;
+    }
 
     const { error } = await supabase.from('signups').insert({
       business_name: form.businessName.trim(),

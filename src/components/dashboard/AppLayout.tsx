@@ -7,9 +7,12 @@ import {
   Users,
   Bell,
   Search,
+  X,
   ChevronsLeft,
 } from 'lucide-react';
 import { useDashboard } from '@/lib/dashboard';
+import { SearchProvider } from '@/lib/search';
+import { useSearch } from '@/lib/useSearch';
 
 const navItems = [
   { to: '/app/quick-start', label: 'Quick Start', icon: Rocket },
@@ -18,7 +21,34 @@ const navItems = [
   { to: '/app/team', label: 'Team', icon: Users },
 ];
 
-export default function AppLayout() {
+function SearchBar() {
+  const { query, setQuery } = useSearch();
+
+  return (
+    <div className="relative w-full max-w-sm">
+      <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" />
+      <input
+        type="search"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        placeholder="Search employees, shifts…"
+        aria-label="Search employees"
+        className="w-full rounded-full border border-ink-100 bg-[#F7F8FA] py-2 pl-10 pr-9 text-sm outline-none transition focus:border-grape-400 focus:bg-white focus:ring-2 focus:ring-grape-500/15"
+      />
+      {query && (
+        <button
+          onClick={() => setQuery('')}
+          aria-label="Clear search"
+          className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-ink-400 transition hover:bg-ink-100 hover:text-ink-700"
+        >
+          <X className="h-3.5 w-3.5" />
+        </button>
+      )}
+    </div>
+  );
+}
+
+function Shell() {
   const { data } = useDashboard();
   const remaining = data.onboarding.filter((t) => !t.done).length;
 
@@ -81,29 +111,30 @@ export default function AppLayout() {
         </div>
       </aside>
 
-      <div className="ml-64 flex min-h-screen flex-1 flex-col">
+      <div className="ml-64 flex min-h-screen min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b border-ink-100 bg-white/80 px-6 backdrop-blur">
-          <div className="relative w-full max-w-sm">
-            <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" />
-            <input
-              type="search"
-              placeholder="Search employees, shifts…"
-              className="w-full rounded-full border border-ink-100 bg-[#F7F8FA] py-2 pl-10 pr-4 text-sm outline-none transition focus:border-grape-400 focus:bg-white focus:ring-2 focus:ring-grape-500/15"
-            />
-          </div>
+          <SearchBar />
           <button
             aria-label="Notifications"
             className="relative ml-auto rounded-full border border-ink-100 p-2.5 text-ink-500 transition hover:bg-ink-50"
           >
-            <Bell className="h-4.5 w-4.5 h-5 w-5" />
+            <Bell className="h-5 w-5" />
             <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-coral-500" />
           </button>
         </header>
 
-        <main className="flex-1 p-6 lg:p-8">
+        <main className="min-w-0 flex-1 p-6 lg:p-8">
           <Outlet />
         </main>
       </div>
     </div>
+  );
+}
+
+export default function AppLayout() {
+  return (
+    <SearchProvider>
+      <Shell />
+    </SearchProvider>
   );
 }
