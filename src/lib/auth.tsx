@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
-import { AuthContext, type AuthState } from '@/lib/auth-context';
+import { AuthContext, type AuthState, type SignUpResult } from '@/lib/auth-context';
 import { getSupabase } from '@/lib/supabase';
 
 const DEMO_FLAG = 'shiftly-demo-mode';
@@ -51,7 +51,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       email: email.trim(),
       password,
     });
-    if (error) throw new Error(error.message);
+    if (error) throw error;
     try {
       localStorage.removeItem(DEMO_FLAG);
     } catch {
@@ -60,17 +60,31 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setDemoMode(false);
   }, []);
 
-  const signUp = useCallback(async (email: string, password: string) => {
+  const signUp = useCallback(async (email: string, password: string): Promise<SignUpResult> => {
     const supabase = getSupabase();
     if (!supabase) throw new Error('Supabase is not configured for this deployment.');
-    const { error } = await supabase.auth.signUp({ email: email.trim(), password });
-    if (error) throw new Error(error.message);
-    try {
-      localStorage.removeItem(DEMO_FLAG);
-    } catch {
-      // ignore
+    const { data, error } = await supabase.auth.signUp({ email: email.trim(), password });
+    if (error) throw error;
+
+    const hasSession = Boolean(data.session);
+    // With confirmations enabled Supabase deliberately returns a user with an
+    // empty identity list for an address that already exists.
+    const alreadyRegistered = !hasSession && data.user?.identities?.length === 0;
+
+    if (hasSession) {
+      try {
+        localStorage.removeItem(DEMO_FLAG);
+      } catch {
+        // ignore
+      }
+      setDemoMode(false);
     }
-    setDemoMode(false);
+
+    return {
+      needsEmailConfirmation: !hasSession && !alreadyRegistered,
+      userId: hasSession ? data.user?.id ?? null : null,
+      alreadyRegistered,
+    };
   }, []);
 
   const signOut = useCallback(async () => {

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Menu, X, Home as HomeIcon, LogIn } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Menu, X, Home as HomeIcon, LogIn, UserPlus, Sparkles } from 'lucide-react';
+import { useAuth } from '@/lib/useAuth';
 
 const navLinks = [
   { label: 'Scheduling', href: '#features' },
@@ -14,7 +15,7 @@ export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
-  const demoLogin = () => navigate('/app/schedule');
+  const { enterDemoMode } = useAuth();
   const headerRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -26,6 +27,12 @@ export default function Navbar() {
 
   const solid = scrolled || open;
 
+  const startDemo = () => {
+    enterDemoMode();
+    setOpen(false);
+    navigate('/app/schedule');
+  };
+
   return (
     <header
       ref={headerRef}
@@ -36,7 +43,7 @@ export default function Navbar() {
       }`}
     >
       <nav className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        <a href="#top" className="flex items-center gap-2">
+        <Link to="/" className="flex items-center gap-2">
           <span
             className={`flex h-9 w-9 items-center justify-center rounded-xl bg-brand-600 text-white transition-colors ${
               solid ? '' : 'bg-white text-brand-700'
@@ -51,7 +58,7 @@ export default function Navbar() {
           >
             Shiftly
           </span>
-        </a>
+        </Link>
 
         <div className="hidden items-center gap-8 lg:flex">
           {navLinks.map((l) => (
@@ -69,24 +76,33 @@ export default function Navbar() {
 
         <div className="hidden items-center gap-3 lg:flex">
           <button
-            onClick={demoLogin}
+            onClick={startDemo}
+            className={`flex items-center gap-1.5 text-sm font-semibold transition-colors ${
+              solid ? 'text-ink-600 hover:text-brand-600' : 'text-white/90 hover:text-white'
+            }`}
+          >
+            <Sparkles className="h-4 w-4" /> Demo Mode
+          </button>
+          <Link
+            to="/login"
             className={`flex items-center gap-1.5 text-sm font-semibold transition-colors ${
               solid ? 'text-ink-700 hover:text-brand-600' : 'text-white/90 hover:text-white'
             }`}
           >
-            <LogIn className="h-4 w-4" /> Demo Login
-          </button>
-          <a
-            href="#signup"
-            className="rounded-full bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 hover:shadow-md active:scale-95"
+            <LogIn className="h-4 w-4" /> Sign In
+          </Link>
+          <Link
+            to="/signup"
+            className="flex items-center gap-1.5 rounded-full bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 hover:shadow-md active:scale-95"
           >
-            Get started
-          </a>
+            <UserPlus className="h-4 w-4" /> Sign Up
+          </Link>
         </div>
 
         <button
           onClick={() => setOpen((v) => !v)}
           aria-label="Toggle menu"
+          aria-expanded={open}
           className={`lg:hidden rounded-lg p-2 transition-colors ${
             solid ? 'text-ink-800 hover:bg-ink-100' : 'text-white hover:bg-white/10'
           }`}
@@ -97,7 +113,7 @@ export default function Navbar() {
 
       <div
         className={`lg:hidden overflow-hidden transition-[max-height] duration-300 ${
-          open ? 'max-h-96' : 'max-h-0'
+          open ? 'max-h-[32rem]' : 'max-h-0'
         }`}
       >
         <div className="space-y-1 border-t border-ink-100 bg-white px-4 pb-4 pt-2">
@@ -111,21 +127,29 @@ export default function Navbar() {
               {l.label}
             </a>
           ))}
-          <a
-            href="#signup"
-            onClick={() => setOpen(false)}
-            className="mt-2 block rounded-full bg-brand-600 px-5 py-2.5 text-center text-sm font-semibold text-white"
-          >
-            Get started free
-          </a>
+
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <Link
+              to="/login"
+              onClick={() => setOpen(false)}
+              className="flex items-center justify-center gap-1.5 rounded-full border border-ink-200 px-5 py-2.5 text-sm font-semibold text-ink-700"
+            >
+              <LogIn className="h-4 w-4" /> Sign In
+            </Link>
+            <Link
+              to="/signup"
+              onClick={() => setOpen(false)}
+              className="flex items-center justify-center gap-1.5 rounded-full bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white"
+            >
+              <UserPlus className="h-4 w-4" /> Sign Up
+            </Link>
+          </div>
+
           <button
-            onClick={() => {
-              setOpen(false);
-              demoLogin();
-            }}
-            className="block w-full rounded-full border border-ink-200 px-5 py-2.5 text-center text-sm font-semibold text-ink-700"
+            onClick={startDemo}
+            className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-full border border-ink-200 px-5 py-2.5 text-center text-sm font-semibold text-ink-600"
           >
-            Demo Login
+            <Sparkles className="h-4 w-4 text-grape-500" /> Continue in Demo Mode
           </button>
         </div>
       </div>

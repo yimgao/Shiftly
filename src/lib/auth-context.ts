@@ -5,6 +5,15 @@ export type AuthUser = {
   email: string | null;
 };
 
+export type SignUpResult = {
+  /** Supabase created the account but requires the link in the email first. */
+  needsEmailConfirmation: boolean;
+  /** Present when Supabase returned a session immediately (confirmation off). */
+  userId: string | null;
+  /** Some projects return an empty identity list for an existing email. */
+  alreadyRegistered: boolean;
+};
+
 export type AuthState = {
   /** True while the initial session lookup is still running. */
   loading: boolean;
@@ -15,7 +24,7 @@ export type AuthState = {
   /** Supabase is configured and usable. */
   supabaseReady: boolean;
   signIn: (email: string, password: string) => Promise<void>;
-  signUp: (email: string, password: string) => Promise<void>;
+  signUp: (email: string, password: string) => Promise<SignUpResult>;
   signOut: () => Promise<void>;
   enterDemoMode: () => void;
   leaveDemoMode: () => void;

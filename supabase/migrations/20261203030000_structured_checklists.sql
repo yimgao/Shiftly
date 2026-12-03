@@ -1,22 +1,44 @@
 -- Structured, tenant-safe checklists. Staff capabilities never expose team data.
 ALTER TABLE public.checklist_items
-  ADD COLUMN description text NOT NULL DEFAULT '',
-  ADD COLUMN standard text NOT NULL DEFAULT '',
-  ADD COLUMN parent_item_id uuid REFERENCES public.checklist_items(id) ON DELETE CASCADE,
-  ADD COLUMN split_at_staff integer CHECK (split_at_staff >= 2),
-  ADD CONSTRAINT checklist_items_owner_id_key UNIQUE(user_id,id),
-  ADD CONSTRAINT checklist_items_parent_owner_fk FOREIGN KEY(user_id,parent_item_id)
-    REFERENCES public.checklist_items(user_id,id) ON DELETE CASCADE,
-  ADD CONSTRAINT checklist_items_not_self_parent CHECK(parent_item_id IS DISTINCT FROM id);
-ALTER TABLE public.employees ADD CONSTRAINT employees_owner_id_key UNIQUE(user_id,id);
-ALTER TABLE public.shifts ADD CONSTRAINT shifts_employee_owner_fk FOREIGN KEY(user_id,employee_id)
-  REFERENCES public.employees(user_id,id) ON DELETE CASCADE;
-ALTER TABLE public.checklist_logs ADD COLUMN photo_url text, ADD COLUMN notes text,
-  ADD CONSTRAINT checklist_logs_item_owner_fk FOREIGN KEY(user_id,item_id)
-  REFERENCES public.checklist_items(user_id,id) ON DELETE CASCADE;
+  ADD COLUMN IF NOT EXISTS description text NOT NULL DEFAULT '',
+  ADD COLUMN IF NOT EXISTS standard text NOT NULL DEFAULT '',
+  ADD COLUMN IF NOT EXISTS parent_item_id uuid REFERENCES public.checklist_items(id) ON DELETE CASCADE,
+  ADD COLUMN IF NOT EXISTS split_at_staff integer CHECK (split_at_staff >= 2);
+
+ALTER TABLE public.checklist_logs
+  ADD COLUMN IF NOT EXISTS photo_url text,
+  ADD COLUMN IF NOT EXISTS notes text;
+
+DO $$ BEGIN
+  ALTER TABLE public.checklist_items ADD CONSTRAINT checklist_items_owner_id_key UNIQUE(user_id,id);
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+DO $$ BEGIN
+  ALTER TABLE public.checklist_items ADD CONSTRAINT checklist_items_parent_owner_fk
+    FOREIGN KEY(user_id,parent_item_id) REFERENCES public.checklist_items(user_id,id) ON DELETE CASCADE;
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+DO $$ BEGIN
+  ALTER TABLE public.checklist_items ADD CONSTRAINT checklist_items_not_self_parent
+    CHECK(parent_item_id IS DISTINCT FROM id);
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+DO $$ BEGIN
+  ALTER TABLE public.employees ADD CONSTRAINT employees_owner_id_key UNIQUE(user_id,id);
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+DO $$ BEGIN
+  ALTER TABLE public.shifts ADD CONSTRAINT shifts_employee_owner_fk
+    FOREIGN KEY(user_id,employee_id) REFERENCES public.employees(user_id,id) ON DELETE CASCADE;
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+DO $$ BEGIN
+  ALTER TABLE public.checklist_logs ADD CONSTRAINT checklist_logs_item_owner_fk
+    FOREIGN KEY(user_id,item_id) REFERENCES public.checklist_items(user_id,id) ON DELETE CASCADE;
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
 -- One level only; parent/child categories must agree, including on parent edits.
-CREATE FUNCTION public.validate_checklist_hierarchy() RETURNS trigger
+CREATE OR REPLACE FUNCTION public.validate_checklist_hierarchy() RETURNS trigger
 LANGUAGE plpgsql SET search_path = public AS $$
 BEGIN
   IF NEW.parent_item_id IS NOT NULL AND NOT EXISTS (
@@ -29,10 +51,12 @@ BEGIN
   END IF;
   RETURN NEW;
 END $$;
+
+DROP TRIGGER IF EXISTS checklist_hierarchy ON public.checklist_items;
 CREATE TRIGGER checklist_hierarchy BEFORE INSERT OR UPDATE ON public.checklist_items
 FOR EACH ROW EXECUTE FUNCTION public.validate_checklist_hierarchy();
 
-CREATE TABLE public.checklist_assignments (
+CREATE TABLE IF NOT EXISTS public.checklist_assignments (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id uuid NOT NULL,
   item_id uuid NOT NULL,
@@ -43,13 +67,20 @@ CREATE TABLE public.checklist_assignments (
   FOREIGN KEY(user_id,item_id) REFERENCES public.checklist_items(user_id,id) ON DELETE CASCADE,
   FOREIGN KEY(user_id,employee_id) REFERENCES public.employees(user_id,id) ON DELETE CASCADE
 );
-CREATE INDEX checklist_assignments_owner_date ON public.checklist_assignments(user_id,assigned_date);
+
+CREATE INDEX IF NOT EXISTS checklist_assignments_owner_date
+  ON public.checklist_assignments(user_id,assigned_date);
+
 ALTER TABLE public.checklist_assignments ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS checklist_assignments_owner ON public.checklist_assignments;
 CREATE POLICY checklist_assignments_owner ON public.checklist_assignments TO authenticated
 USING(auth.uid()=user_id) WITH CHECK(auth.uid()=user_id);
+
 GRANT SELECT,INSERT,UPDATE,DELETE ON public.checklist_assignments TO authenticated;
 
-DROP FUNCTION public.toggle_staff_checklist_item(text,uuid,date);
+DROP FUNCTION IF EXISTS public.toggle_staff_checklist_item(text,uuid,date);
+
 CREATE OR REPLACE FUNCTION public.get_staff_portal_data(p_token text,p_week text,p_date date)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$
 DECLARE e employees%ROWTYPE;
@@ -75,7 +106,7 @@ END $$;
 
 -- Capability tickets are not queryable by clients. UUID paths are single-use bearer
 -- capabilities, expire after 15 minutes, and contain no employee access token.
-CREATE TABLE public.checklist_photo_uploads (
+CREATE TABLE IF NOT EXISTS public.checklist_photo_uploads (
   path text PRIMARY KEY,
   user_id uuid NOT NULL,
   employee_id uuid NOT NULL,
@@ -85,9 +116,11 @@ CREATE TABLE public.checklist_photo_uploads (
   FOREIGN KEY(user_id,item_id) REFERENCES public.checklist_items(user_id,id) ON DELETE CASCADE,
   FOREIGN KEY(user_id,employee_id) REFERENCES public.employees(user_id,id) ON DELETE CASCADE
 );
+
 ALTER TABLE public.checklist_photo_uploads ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.checklist_photo_uploads FROM anon,authenticated;
-CREATE FUNCTION public.create_staff_checklist_photo_upload(p_token text,p_item_id uuid,p_date date)
+
+CREATE OR REPLACE FUNCTION public.create_staff_checklist_photo_upload(p_token text,p_item_id uuid,p_date date)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$
 DECLARE e employees%ROWTYPE; v_path text:=gen_random_uuid()::text||'.jpg';
 BEGIN
@@ -99,21 +132,27 @@ BEGIN
     VALUES(v_path,e.user_id,e.id,p_item_id,p_date);
   RETURN jsonb_build_object('bucket','checklist-photos','path',v_path);
 END $$;
-CREATE FUNCTION public.can_upload_checklist_photo(p_path text) RETURNS boolean
+
+CREATE OR REPLACE FUNCTION public.can_upload_checklist_photo(p_path text) RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public AS $$
   SELECT EXISTS(SELECT 1 FROM checklist_photo_uploads t JOIN checklist_assignments a
     ON a.user_id=t.user_id AND a.item_id=t.item_id AND a.employee_id=t.employee_id
       AND a.assigned_date=t.assigned_date WHERE t.path=p_path AND t.expires_at>now());
 $$;
+
 INSERT INTO storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
 VALUES('checklist-photos','checklist-photos',true,5242880,ARRAY['image/jpeg'])
 ON CONFLICT(id) DO UPDATE SET public=true,file_size_limit=5242880,allowed_mime_types=ARRAY['image/jpeg'];
+
+DROP POLICY IF EXISTS checklist_photos_public_read ON storage.objects;
 CREATE POLICY checklist_photos_public_read ON storage.objects FOR SELECT TO anon,authenticated
 USING(bucket_id='checklist-photos');
+
+DROP POLICY IF EXISTS checklist_photos_ticket_insert ON storage.objects;
 CREATE POLICY checklist_photos_ticket_insert ON storage.objects FOR INSERT TO anon,authenticated
 WITH CHECK(bucket_id='checklist-photos' AND public.can_upload_checklist_photo(name));
 
-CREATE FUNCTION public.complete_staff_checklist_item(
+CREATE OR REPLACE FUNCTION public.complete_staff_checklist_item(
   p_token text,p_item_id uuid,p_date date,p_photo_url text,p_notes text DEFAULT NULL)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$
 DECLARE e employees%ROWTYPE; l checklist_logs%ROWTYPE;
@@ -137,7 +176,7 @@ BEGIN
   RETURN to_jsonb(l)||jsonb_build_object('completed',true);
 END $$;
 
-CREATE FUNCTION public.auto_assign_checklist(p_category text,p_date date,p_force boolean DEFAULT false)
+CREATE OR REPLACE FUNCTION public.auto_assign_checklist(p_category text,p_date date,p_force boolean DEFAULT false)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$
 DECLARE owner_id uuid:=auth.uid(); staff uuid[]; tasks uuid[]; n int; k int; j int; tmp uuid;
 BEGIN

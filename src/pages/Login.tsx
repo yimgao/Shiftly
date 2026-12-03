@@ -1,55 +1,147 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, CalendarClock, Loader2, LogIn, Sparkles, UserPlus } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import {
+  AlertTriangle,
+  ArrowLeft,
+  CalendarClock,
+  Loader2,
+  LogIn,
+  Sparkles,
+  UserPlus,
+} from 'lucide-react';
 import { useAuth } from '@/lib/useAuth';
+import { seedSupabaseChecklist } from '@/lib/dashboard';
 
 type Mode = 'signin' | 'signup';
 
-export default function Login() {
-  const { signIn, signUp, enterDemoMode, user, demoMode, supabaseReady } = useAuth();
-  const navigate = useNavigate();
+type AuthLikeError = { code?: string; message?: string; status?: number };
 
-  const [mode, setMode] = useState<Mode>('signin');
+/** Turns Supabase auth errors into messages a store owner can act on. */
+function friendlyAuthError(error: unknown, mode: Mode): string {
+  const err = (error ?? {}) as AuthLikeError;
+  const code = (err.code ?? '').toLowerCase();
+  const message = err.message ?? '';
+  const lower = message.toLowerCase();
+
+  if (code === 'invalid_credentials' || lower.includes('invalid login credentials')) {
+    return 'Incorrect email or password. Please try again.';
+  }
+  if (code === 'email_not_confirmed' || lower.includes('email not confirmed')) {
+    return 'Please confirm your email address before signing in. Check your inbox for the confirmation link.';
+  }
+  if (code === 'user_already_exists' || code === 'email_exists' || lower.includes('already registered') || lower.includes('already been registered')) {
+    return 'That email is already registered. Try signing in instead.';
+  }
+  if (code === 'weak_password' || lower.includes('password should be at least') || lower.includes('password is too short')) {
+    return 'Password must be at least 6 characters.';
+  }
+  if (code === 'over_email_send_rate_limit' || code === 'over_request_rate_limit' || err.status === 429) {
+    return 'Too many attempts. Please wait a moment and try again.';
+  }
+  if (code === 'email_address_invalid' || code === 'invalid_email' || lower.includes('invalid email')) {
+    return 'Enter a valid email address.';
+  }
+  if (code === 'signup_disabled' || lower.includes('signups not allowed')) {
+    return 'New sign ups are currently disabled for this project.';
+  }
+  if (code === 'same_password' || lower.includes('should be different')) {
+    return 'Choose a password different from your current one.';
+  }
+  if (lower.includes('supabase is not configured')) {
+    return 'Email sign in is not configured on this deployment. Use Demo Mode to explore Shiftly.';
+  }
+  return message || (mode === 'signin'
+    ? 'Could not sign you in. Please try again.'
+    : 'Could not create your account. Please try again.');
+}
+
+export default function Login() {
+  const { signIn, signUp, enterDemoMode, user, supabaseReady } = useAuth();
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+
+  const mode: Mode = pathname === '/signup' ? 'signup' : 'signin';
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [status, setStatus] = useState<'idle' | 'submitting' | 'error'>('idle');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [notice, setNotice] = useState('');
 
-  // Already signed in (or in Demo Mode) — go straight to the dashboard.
+  // A signed-in manager goes straight to the dashboard. Demo Mode is left
+  // alone so someone exploring the demo can still open Sign In / Sign Up.
   useEffect(() => {
-    if (user || demoMode) navigate('/app/schedule', { replace: true });
-  }, [user, demoMode, navigate]);
+    if (user) navigate('/app/schedule', { replace: true });
+  }, [user, navigate]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!email.trim() || !password) {
-      setStatus('error');
+  const switchMode = (next: Mode) => {
+    if (next === mode) return;
+    setErrorMsg('');
+    setNotice('');
+    navigate(next === 'signup' ? '/signup' : '/login');
+  };
+
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    const cleanEmail = email.trim();
+    if (!cleanEmail || !password) {
       setErrorMsg('Enter your email and password.');
+      setNotice('');
       return;
     }
-    if (mode === 'signup' && password.length < 6) {
-      setStatus('error');
-      setErrorMsg('Password must be at least 6 characters.');
-      return;
+    if (mode === 'signup') {
+      if (password.length < 6) {
+        setErrorMsg('Password must be at least 6 characters.');
+        setNotice('');
+        return;
+      }
+      if (password !== confirmPassword) {
+        setErrorMsg('The passwords do not match.');
+        setNotice('');
+        return;
+      }
     }
 
-    setStatus('submitting');
+    setSubmitting(true);
     setErrorMsg('');
     setNotice('');
 
     try {
       if (mode === 'signin') {
-        await signIn(email, password);
+        await signIn(cleanEmail, password);
         navigate('/app/schedule', { replace: true });
-      } else {
-        await signUp(email, password);
-        setNotice('Account created! If email confirmation is enabled, check your inbox, then sign in.');
-        setMode('signin');
+        return;
       }
-    } catch (err) {
-      setStatus('error');
-      setErrorMsg(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
+
+      const result = await signUp(cleanEmail, password);
+
+      if (result.alreadyRegistered) {
+        setErrorMsg('That email is already registered. Try signing in instead.');
+        return;
+      }
+
+      if (result.needsEmailConfirmation) {
+        setPassword('');
+        setConfirmPassword('');
+        setNotice(`Check your email to confirm your account. We sent a confirmation link to ${cleanEmail}. After confirming, come back here and sign in.`);
+        return;
+      }
+
+      // Email confirmation is disabled: Supabase returned a session, so seed
+      // the starter checklist and go straight to the dashboard.
+      if (result.userId) {
+        try {
+          await seedSupabaseChecklist(result.userId);
+        } catch {
+          // The dashboard seeds again on first load; do not block navigation.
+        }
+      }
+      navigate('/app/schedule', { replace: true });
+    } catch (error) {
+      setErrorMsg(friendlyAuthError(error, mode));
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -97,37 +189,51 @@ export default function Login() {
           </p>
 
           <div className="mt-8 rounded-3xl border border-white/10 bg-white/[0.06] p-6 shadow-2xl backdrop-blur-xl sm:p-7">
-            <div className="grid grid-cols-2 gap-1 rounded-full bg-ink-900/60 p-1">
+            {!supabaseReady && (
+              <div
+                role="alert"
+                className="mb-5 flex items-start gap-2.5 rounded-xl border border-amber2-500/30 bg-amber2-500/15 px-4 py-3 text-sm text-amber2-200"
+              >
+                <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0 text-amber2-400" />
+                <span>
+                  Email sign in and sign up are not configured on this deployment.
+                  Add <code className="font-semibold">VITE_SUPABASE_URL</code> and{' '}
+                  <code className="font-semibold">VITE_SUPABASE_ANON_KEY</code>, then rebuild.
+                  Demo Mode still works without them.
+                </span>
+              </div>
+            )}
+
+            <div className="grid grid-cols-2 gap-1 rounded-full bg-ink-900/60 p-1" role="tablist" aria-label="Authentication mode">
               {(['signin', 'signup'] as Mode[]).map((m) => (
                 <button
                   key={m}
                   type="button"
-                  onClick={() => {
-                    setMode(m);
-                    setStatus('idle');
-                    setErrorMsg('');
-                    setNotice('');
-                  }}
-                  className={`rounded-full py-2 text-sm font-bold transition ${
+                  role="tab"
+                  aria-selected={mode === m}
+                  disabled={submitting}
+                  onClick={() => switchMode(m)}
+                  className={`rounded-full py-2 text-sm font-bold transition disabled:cursor-not-allowed disabled:opacity-60 ${
                     mode === m
                       ? 'bg-grape-600 text-white shadow-lg shadow-grape-600/25'
                       : 'text-ink-300 hover:text-white'
                   }`}
                 >
-                  {m === 'signin' ? 'Sign in' : 'Sign up'}
+                  {m === 'signin' ? 'Sign In' : 'Sign Up'}
                 </button>
               ))}
             </div>
 
-            <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+            <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
               <div>
                 <label htmlFor="email" className="mb-1.5 block text-sm font-semibold text-ink-200">
-                  Work email
+                  Email
                 </label>
                 <input
                   id="email"
                   type="email"
                   autoComplete="email"
+                  inputMode="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -145,6 +251,7 @@ export default function Login() {
                   type="password"
                   autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
                   required
+                  minLength={mode === 'signup' ? 6 : undefined}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
@@ -155,43 +262,75 @@ export default function Login() {
                 )}
               </div>
 
-              {status === 'error' && (
-                <p className="rounded-xl bg-coral-500/15 px-4 py-3 text-sm font-medium text-coral-300">
+              {mode === 'signup' && (
+                <div>
+                  <label htmlFor="confirm-password" className="mb-1.5 block text-sm font-semibold text-ink-200">
+                    Confirm password
+                  </label>
+                  <input
+                    id="confirm-password"
+                    type="password"
+                    autoComplete="new-password"
+                    required
+                    minLength={6}
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className="w-full rounded-xl border border-white/10 bg-ink-900/60 px-4 py-3 text-sm text-white placeholder-ink-400 outline-none transition focus:border-grape-500 focus:ring-2 focus:ring-grape-500/25"
+                  />
+                </div>
+              )}
+
+              {errorMsg && (
+                <p role="alert" aria-live="polite" className="rounded-xl bg-coral-500/15 px-4 py-3 text-sm font-medium text-coral-300">
                   {errorMsg}
                 </p>
               )}
               {notice && (
-                <p className="rounded-xl bg-grape-500/15 px-4 py-3 text-sm font-medium text-grape-300">
+                <p role="status" aria-live="polite" className="rounded-xl bg-grape-500/15 px-4 py-3 text-sm font-medium text-grape-300">
                   {notice}
                 </p>
               )}
 
               <button
                 type="submit"
-                disabled={status === 'submitting' || !supabaseReady}
+                disabled={submitting || !supabaseReady}
+                title={!supabaseReady ? 'Supabase environment variables are missing.' : undefined}
                 className="flex w-full items-center justify-center gap-2 rounded-full bg-grape-600 px-6 py-3.5 text-sm font-bold text-white shadow-lg shadow-grape-600/25 transition hover:bg-grape-700 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {status === 'submitting' ? (
+                {submitting ? (
                   <>
-                    <Loader2 className="h-4 w-4 animate-spin" /> Working…
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    {mode === 'signin' ? 'Signing in…' : 'Creating account…'}
                   </>
                 ) : mode === 'signin' ? (
                   <>
-                    <LogIn className="h-4 w-4" /> Sign in
+                    <LogIn className="h-4 w-4" /> Sign In
                   </>
                 ) : (
                   <>
-                    <UserPlus className="h-4 w-4" /> Create account
+                    <UserPlus className="h-4 w-4" /> Create Account
                   </>
                 )}
               </button>
 
-              {!supabaseReady && (
-                <p className="rounded-xl bg-amber2-500/15 px-4 py-3 text-sm font-medium text-amber2-300">
-                  Email sign-in is not configured on this deployment. Use Demo Mode to explore
-                  Shiftly.
-                </p>
-              )}
+              <p className="text-center text-xs text-ink-400">
+                {mode === 'signin' ? (
+                  <>
+                    New to Shiftly?{' '}
+                    <button type="button" disabled={submitting} onClick={() => switchMode('signup')} className="font-semibold text-grape-300 underline-offset-4 hover:underline">
+                      Create an account
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    Already have an account?{' '}
+                    <button type="button" disabled={submitting} onClick={() => switchMode('signin')} className="font-semibold text-grape-300 underline-offset-4 hover:underline">
+                      Sign in
+                    </button>
+                  </>
+                )}
+              </p>
             </form>
 
             <div className="my-6 flex items-center gap-3">
