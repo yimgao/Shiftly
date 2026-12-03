@@ -1,0 +1,130 @@
+{
+  "passed": 12,
+  "total": 12,
+  "results": [
+    {
+      "name": "Desktop 1440: no horizontal overflow",
+      "pass": true,
+      "detail": {
+        "client": 1425,
+        "scroll": 1425,
+        "visual": 1425,
+        "inner": 1440
+      }
+    },
+    {
+      "name": "Desktop: sidebar docked, content offset by 256px",
+      "pass": true,
+      "detail": {
+        "sidebarLeft": 0,
+        "sidebarWidth": 256,
+        "mainLeft": 256,
+        "menuHidden": true
+      }
+    },
+    {
+      "name": "Desktop: mobile menu button hidden",
+      "pass": true,
+      "detail": {
+        "sidebarLeft": 0,
+        "sidebarWidth": 256,
+        "mainLeft": 256,
+        "menuHidden": true
+      }
+    },
+    {
+      "name": "Desktop: add-task split modal inside viewport",
+      "pass": true,
+      "detail": {
+        "open": true,
+        "left": 377,
+        "right": 1049,
+        "width": 672,
+        "scrollWidth": 657,
+        "clientWidth": 657,
+        "viewport": 1440
+      }
+    },
+    {
+      "name": "Desktop: photo lightbox inside viewport and image loaded",
+      "pass": true,
+      "detail": {
+        "open": true,
+        "left": 377,
+        "right": 1049,
+        "width": 672,
+        "scrollWidth": 672,
+        "clientWidth": 672,
+        "viewport": 1440
+      }
+    },
+    {
+      "name": "Mobile 390: no horizontal overflow",
+      "pass": true,
+      "detail": {
+        "client": 390,
+        "scroll": 390,
+        "visual": 390,
+        "inner": 390
+      }
+    },
+    {
+      "name": "Mobile: off-canvas sidebar and visible menu trigger",
+      "pass": true,
+      "detail": {
+        "sidebarRight": 0,
+        "menuVisible": true
+      }
+    },
+    {
+      "name": "Mobile: drawer opens fully inside viewport",
+      "pass": true,
+      "detail": {
+        "left": 0,
+        "width": 256,
+        "scroll": 390
+      }
+    },
+    {
+      "name": "Mobile: drawer closes again",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "Mobile: add-task split modal not clipped",
+      "pass": true,
+      "detail": {
+        "open": true,
+        "left": 16,
+        "right": 374,
+        "width": 358,
+        "scrollWidth": 358,
+        "clientWidth": 358,
+        "viewport": 390
+      }
+    },
+    {
+      "name": "Mobile: photo lightbox not clipped",
+      "pass": true,
+      "detail": {
+        "open": true,
+        "left": 16,
+        "right": 374,
+        "width": 358,
+        "scrollWidth": 358,
+        "clientWidth": 358,
+        "viewport": 390
+      }
+    },
+    {
+      "name": "Mobile: page still fits after dialogs",
+      "pass": true,
+      "detail": {
+        "client": 390,
+        "scroll": 390,
+        "visual": 390,
+        "inner": 390
+      }
+    }
+  ]
+}

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { getSupabase } from '@/lib/supabase';
 import { useAuth } from '@/lib/useAuth';
 import { syncToSupabase } from '@/lib/dashboard-sync';
+import { defaultChecklistItems } from '@/lib/checklists';
 
 export type Shift = {
   id: string;
@@ -28,6 +29,12 @@ export type Employee = {
 export type ChecklistItem = {
   id: string;
   label: string;
+  description: string;
+  standard: string;
+  parentItemId: string | null;
+  splitAtStaff: number | null;
+  photos: Record<string, string>;
+  notes: Record<string, string>;
   done: boolean;
   // Days (YYYY-MM-DD) on which this item was completed.
   completedOn: string[];
@@ -53,7 +60,15 @@ export type OnboardingTask = {
   done: boolean;
 };
 
+export type ChecklistAssignment = {
+  id: string;
+  itemId: string;
+  employeeId: string;
+  assignedDate: string;
+};
+
 export type DashboardData = {
+  checklistAssignments: ChecklistAssignment[];
   onboarding: OnboardingTask[];
   employees: Employee[];
   shifts: Shift[];
@@ -97,6 +112,14 @@ export function mondayOf(d: Date): Date {
   date.setDate(diff);
   date.setHours(0, 0, 0, 0);
   return date;
+}
+
+/** ISO 8601 week: Monday-based, week 1 contains January 4. */
+export function isoWeekNumber(d: Date): number {
+  const date = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  date.setUTCDate(date.getUTCDate() + 4 - (date.getUTCDay() || 7));
+  const yearStart = new Date(Date.UTC(date.getUTCFullYear(), 0, 1));
+  return Math.ceil(((date.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
 }
 
 export function weekKey(monday: Date): string {
@@ -219,6 +242,7 @@ export function defaultData(): DashboardData {
   ];
 
   return {
+    checklistAssignments: [],
     onboarding: [
       { id: uid(), label: 'Add your team members', minutes: 2, done: true },
       { id: uid(), label: 'Create your first schedule', minutes: 3, done: true },
@@ -232,26 +256,12 @@ export function defaultData(): DashboardData {
       {
         id: 'opening',
         title: 'Opening',
-        items: DEFAULT_OPENING_TASKS.map((label) => ({
-          id: uid(),
-          label,
-          done: false,
-          completedOn: [],
-          completedBy: {},
-          completedAt: {},
-        })),
+        items: defaultChecklistItems('Opening'),
       },
       {
         id: 'closing',
         title: 'Closing',
-        items: DEFAULT_CLOSING_TASKS.map((label) => ({
-          id: uid(),
-          label,
-          done: false,
-          completedOn: [],
-          completedBy: {},
-          completedAt: {},
-        })),
+        items: defaultChecklistItems('Closing'),
       },
     ],
     checklistLog: {},
@@ -269,6 +279,7 @@ export function defaultData(): DashboardData {
  */
 export function emptyData(): DashboardData {
   return {
+    checklistAssignments: [],
     onboarding: defaultData().onboarding,
     employees: [],
     shifts: [],
@@ -304,6 +315,12 @@ export function migrate(raw: DashboardData): DashboardData {
     ...c,
     items: (c.items ?? []).map((i) => ({
       ...i,
+      description: i.description ?? '',
+      standard: i.standard ?? '',
+      parentItemId: i.parentItemId ?? null,
+      splitAtStaff: i.splitAtStaff ?? null,
+      photos: i.photos ?? {},
+      notes: i.notes ?? {},
       completedOn: i.completedOn ?? (i.done ? [today] : []),
       completedBy: i.completedBy ?? {},
       completedAt: i.completedAt ?? {},
@@ -317,6 +334,7 @@ export function migrate(raw: DashboardData): DashboardData {
     publishedWeeks: raw.publishedWeeks ?? [],
     checklists,
     checklistLog: raw.checklistLog ?? {},
+    checklistAssignments: raw.checklistAssignments ?? [],
   };
 }
 
@@ -327,15 +345,17 @@ export function loadLocalData(): DashboardData {
   } catch {
     // fall through to defaults
   }
-  return defaultData();
+  const initial = defaultData();
+  try {
+    saveLocalData(initial);
+  } catch {
+    // ignore storage quota / private mode errors
+  }
+  return initial;
 }
 
 export function saveLocalData(data: DashboardData): void {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-  } catch {
-    // storage unavailable (private mode) — ignore
-  }
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
 }
 
 // ---------------------------------------------------------------------------
@@ -383,14 +403,15 @@ export async function loadSupabaseData(userId: string): Promise<DashboardData> {
   const supabase = getSupabase();
   if (!supabase) throw new Error('Supabase is not configured for this deployment.');
 
-  const [employeesRes, shiftsRes, itemsRes, logsRes] = await Promise.all([
+  const [employeesRes, shiftsRes, itemsRes, logsRes, assignmentsRes] = await Promise.all([
     supabase.from('employees').select('*').eq('user_id', userId),
     supabase.from('shifts').select('*').eq('user_id', userId),
     supabase.from('checklist_items').select('*').eq('user_id', userId),
     supabase.from('checklist_logs').select('*').eq('user_id', userId),
+    supabase.from('checklist_assignments').select('*').eq('user_id', userId),
   ]);
 
-  const firstError = employeesRes.error ?? shiftsRes.error ?? itemsRes.error ?? logsRes.error;
+  const firstError = employeesRes.error ?? shiftsRes.error ?? itemsRes.error ?? logsRes.error ?? assignmentsRes.error;
   if (firstError) throw new Error(firstError.message);
 
   const employees = toEmployees((employeesRes.data ?? []) as SupabaseRow[]);
@@ -425,15 +446,25 @@ export async function loadSupabaseData(userId: string): Promise<DashboardData> {
         const completedOn: string[] = [];
         const completedBy: Record<string, string> = {};
         const completedAt: Record<string, string> = {};
+        const photos: Record<string, string> = {};
+        const notes: Record<string, string> = {};
         for (const log of logs) {
           const date = asString(log.completed_date);
           completedOn.push(date);
           completedBy[date] = asString(log.completed_by, 'Manager');
           completedAt[date] = asString(log.completed_at);
+          photos[date] = asString(log.photo_url);
+          notes[date] = asString(log.notes);
         }
         return {
           id,
           label: asString(r.title),
+          description: asString(r.description),
+          standard: asString(r.standard),
+          parentItemId: asString(r.parent_item_id) || null,
+          splitAtStaff: typeof r.split_at_staff === 'number' ? r.split_at_staff : null,
+          photos,
+          notes,
           done: completedOn.includes(todayKey()),
           completedOn,
           completedBy,
@@ -461,6 +492,9 @@ export async function loadSupabaseData(userId: string): Promise<DashboardData> {
     publishedWeeks,
     checklists,
     checklistLog,
+    checklistAssignments: ((assignmentsRes.data ?? []) as SupabaseRow[]).map((r) => ({
+      id: asString(r.id), itemId: asString(r.item_id), employeeId: asString(r.employee_id), assignedDate: asString(r.assigned_date),
+    })),
   };
 }
 
@@ -574,16 +608,13 @@ export function useDashboard() {
   }, [useSupabase, user]);
 
   // Persist only in Demo Mode — Supabase is the source of truth otherwise.
-  useEffect(() => {
-    if (mode === 'local') saveLocalData(data);
-  }, [data, mode]);
-
   const update = (fn: (d: DashboardData) => DashboardData) => {
     // Compute the next state from the current value directly. Doing this inside
     // a `setData` updater would run it twice in StrictMode and kick off two
     // identical Supabase writes.
     const previous = dataRef.current;
     const next = fn(previous);
+    if (mode === 'local') saveLocalData(next);
     dataRef.current = next;
     setData(next);
 
@@ -592,16 +623,25 @@ export function useDashboard() {
       // Chain onto the previous sync so the diff always starts from the state
       // the last write finished with.
       syncChainRef.current = syncChainRef.current
+        .catch(() => undefined)
         .then(async () => {
           const baseline = syncedRef.current ?? previous;
           await syncToSupabase(userId, baseline, next, setError);
           syncedRef.current = next;
-        })
-        .catch(() => {
-          /* syncToSupabase already reported the error */
         });
+      // The caller may await flush; also handle rejection when it does not.
+      void syncChainRef.current.catch(() => undefined);
     }
   };
 
-  return { data, update, mode, loading, error, uid, mondayOf, AVATAR_COLORS };
+  const flush = () => syncChainRef.current;
+  const refresh = async () => {
+    await flush();
+    const loaded = mode === 'supabase' && user ? await loadSupabaseData(user.id) : loadLocalData();
+    dataRef.current = loaded;
+    syncedRef.current = mode === 'supabase' ? loaded : null;
+    setData(loaded);
+  };
+
+  return { data, update, refresh, flush, mode, loading, error, uid, mondayOf, AVATAR_COLORS };
 }

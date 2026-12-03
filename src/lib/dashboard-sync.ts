@@ -1,4 +1,5 @@
-import type { DashboardData } from '@/lib/dashboard';
+import type { DashboardData, ChecklistItem } from '@/lib/dashboard';
+import { getSupabase } from '@/lib/supabase';
 import {
   copyWeek,
   createChecklistItem,
@@ -8,7 +9,7 @@ import {
   deleteEmployee,
   deleteShift,
   publishWeek,
-  setChecklistCompletion,
+
   updateEmployee,
   updateShift,
 } from '@/lib/dashboard-supabase';
@@ -31,8 +32,10 @@ export async function syncToSupabase(
     await syncEmployees(userId, prev, next);
     await syncShifts(userId, prev, next);
     await syncChecklists(userId, prev, next);
+    await syncAssignments(userId, prev, next);
   } catch (err) {
     onError(err instanceof Error ? err.message : 'Could not save your changes.');
+    throw err;
   }
 }
 
@@ -141,49 +144,39 @@ async function syncChecklists(
   prev: DashboardData,
   next: DashboardData,
 ): Promise<void> {
-  const prevItems = new Map<string, { label: string; completedOn: string[]; completedBy: Record<string, string> }>();
+  const prevItems = new Map<string, ChecklistItem>();
   for (const list of prev.checklists) {
     for (const item of list.items) {
-      prevItems.set(item.id, {
-        label: item.label,
-        completedOn: item.completedOn,
-        completedBy: item.completedBy,
-      });
+      prevItems.set(item.id, item);
     }
   }
 
   for (const list of next.checklists) {
     const before = prev.checklists.find((c) => c.id === list.id);
-    for (const item of list.items) {
+    // Parents precede children for the self-referencing foreign key.
+    for (const item of [...list.items].sort((a, b) => Number(Boolean(a.parentItemId)) - Number(Boolean(b.parentItemId)))) {
       const previous = prevItems.get(item.id);
       if (!previous) {
         const created = await createChecklistItem(userId, {
+          id: item.id,
           category: list.title,
           title: item.label,
           sortOrder: list.items.indexOf(item) + 1,
+          description: item.description,
+          standard: item.standard,
+          parentItemId: item.parentItemId,
+          splitAtStaff: item.splitAtStaff,
         });
         item.id = created.id;
         continue;
       }
 
-      // Sync per-day completion state, including who did it.
-      const beforeDates = new Set(previous.completedOn);
-      const afterDates = new Set(item.completedOn);
-      for (const date of afterDates) {
-        if (!beforeDates.has(date)) {
-          await setChecklistCompletion(userId, item.id, date, true, item.completedBy[date] ?? 'Manager');
-        }
-      }
-      for (const date of beforeDates) {
-        if (!afterDates.has(date)) {
-          await setChecklistCompletion(userId, item.id, date, false, previous.completedBy[date] ?? 'Manager');
-        }
-      }
-      // Someone completing an already-done task again updates the attribution.
-      for (const date of afterDates) {
-        if (beforeDates.has(date) && previous.completedBy[date] !== item.completedBy[date]) {
-          await setChecklistCompletion(userId, item.id, date, true, item.completedBy[date] ?? 'Manager');
-        }
+      if (previous.label !== item.label || previous.description !== item.description || previous.standard !== item.standard || previous.parentItemId !== item.parentItemId || previous.splitAtStaff !== item.splitAtStaff) {
+        const { error } = await getSupabase()!.from('checklist_items').update({
+          title: item.label, description: item.description, standard: item.standard,
+          parent_item_id: item.parentItemId, split_at_staff: item.splitAtStaff,
+        }).eq('id', item.id).eq('user_id', userId);
+        if (error) throw new Error(error.message);
       }
     }
 
@@ -194,6 +187,27 @@ async function syncChecklists(
         await deleteChecklistItem(userId, item.id);
       }
     }
+  }
+}
+
+async function syncAssignments(userId: string, prev: DashboardData, next: DashboardData): Promise<void> {
+  const client = getSupabase()!;
+  const key = (a: DashboardData['checklistAssignments'][number]) => `${a.itemId}:${a.assignedDate}`;
+  const before = new Map(prev.checklistAssignments.map((a) => [key(a), a]));
+  const after = new Set(next.checklistAssignments.map(key));
+  for (const assignment of prev.checklistAssignments) {
+    if (!after.has(key(assignment))) {
+      const { error } = await client.from('checklist_assignments').delete().eq('user_id', userId)
+        .eq('item_id', assignment.itemId).eq('assigned_date', assignment.assignedDate);
+      if (error) throw new Error(error.message);
+    }
+  }
+  const rows = next.checklistAssignments.filter((a) => before.get(key(a))?.employeeId !== a.employeeId).map((a) => ({
+    user_id: userId, item_id: a.itemId, employee_id: a.employeeId, assigned_date: a.assignedDate,
+  }));
+  if (rows.length) {
+    const { error } = await client.from('checklist_assignments').upsert(rows, { onConflict: 'item_id,assigned_date' });
+    if (error) throw new Error(error.message);
   }
 }
 

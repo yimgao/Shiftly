@@ -1,0 +1,44 @@
+{
+  "passed": 4,
+  "total": 4,
+  "results": [
+    {
+      "name": "Demo first load writes default data to localStorage",
+      "pass": true,
+      "detail": {
+        "persisted": true,
+        "employees": 4,
+        "shifts": 7,
+        "itemId": "72fc3f92-086a-4991-830c-44342402d9f1",
+        "shiftId": "vkil0v2s"
+      }
+    },
+    {
+      "name": "Demo ids stay stable across an untouched reload",
+      "pass": true,
+      "detail": {
+        "before": {
+          "persisted": true,
+          "employees": 4,
+          "shifts": 7,
+          "itemId": "72fc3f92-086a-4991-830c-44342402d9f1",
+          "shiftId": "vkil0v2s"
+        },
+        "after": {
+          "itemId": "72fc3f92-086a-4991-830c-44342402d9f1",
+          "shiftId": "vkil0v2s"
+        }
+      }
+    },
+    {
+      "name": "Completed child keeps split mode below threshold",
+      "pass": true,
+      "detail": "Shiftly\nQuick Start\n2\nSchedule\nChecklists\nTeam\n\nFree trial \u00b7 12 days left\n\nUpgrade plan\nDM\n\nDemo Mode\n\nRosedale Caf\u00e9\n\nExit Demo Mode\nChecklists\n\nDaily operational routines, assignments, and completion proof.\n\nToday\n\nOpening\n1/6 complete\n\n2 eligible staff \u00b7 published shifts\n\nShuffle assignments\nAdd Task\n\nAuto-assignment and shuffling are locked once this category has completions for the selected date. Existing completion proof is retained.\n\nUnlock doors & disarm alarm\n\nDescription: Inspect the entrance, disarm the alarm and unlock customer doors.\n\nStandard: Entrance clear, alarm disarmed and do"
+    },
+    {
+      "name": "Completed parent keeps unsplit mode at/above threshold",
+      "pass": true,
+      "detail": "ible and cups are filled to par.\n\nAssigned to\nUnassigned\nAva Martinez\nLeo Kim\nNia Patel\nSam Turner\n\nAwaiting completion\n\nCheck restrooms & seating area\nSplittable \u00b7 4+ staff\n\nDescription: Inspect restrooms and wipe tables, chairs and customer touch points.\n\nStandard: Surfaces clean and dry; soap, tissue and seating ready for customers.\n\nSplit into 2 subtasks for this team\n\nA1 \u00b7 Prepare restrooms\n\nDescription: Clean fixtures and refill soap and tissue.\n\nStandard: Fixtures sanitized, supplies full and floor dry.\n\nAssigned to\nUnassigned\nAva Martinez\nLeo Kim\nNia Patel\nSam Turner\n\nAwaiting completion\n\nA2 \u00b7 Prepare seating area\n\nDescription: Wipe tables and chairs; arrange customer seating.\n\nStandard: Tables spotless, chairs aligned and aisles clear.\n\nAssigned to\nUnassigned\nAva Martinez\nLeo Kim\nNia Patel\nSam Turner\n\nAwaiting completion\n\nClosing\n1/4 complete\n\n4 eligible staff \u00b7 published shifts"
+    }
+  ]
+}

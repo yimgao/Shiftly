@@ -9,7 +9,7 @@ import {
   Users,
   SearchX,
 } from 'lucide-react';
-import { useDashboard, weekKey, formatDateShort, type Shift } from '@/lib/dashboard';
+import { useDashboard, weekKey, isoWeekNumber, formatDateShort, type Shift } from '@/lib/dashboard';
 import { useSearch } from '@/lib/useSearch';
 import { matchesEmployee } from '@/lib/searchUtils';
 
@@ -205,7 +205,8 @@ export default function Schedule() {
               onClick={() => setWeekOffset(0)}
               className="px-3 text-xs font-semibold text-ink-600 hover:text-grape-600"
             >
-              Today
+              Week {isoWeekNumber(monday)}
+              {weekOffset === 0 && <span className="ml-1.5 text-[10px] font-normal text-ink-400">Current</span>}
             </button>
             <button
               onClick={() => setWeekOffset((w) => w + 1)}

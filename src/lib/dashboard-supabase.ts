@@ -225,16 +225,21 @@ export async function copyWeek(
 
 export async function createChecklistItem(
   userId: string,
-  item: { category: string; title: string; sortOrder: number },
+  item: { id: string; category: string; title: string; sortOrder: number; description: string; standard: string; parentItemId: string | null; splitAtStaff: number | null },
 ): Promise<ChecklistItem> {
   const supabase = client();
   const { data, error } = await supabase
     .from('checklist_items')
     .insert({
+      id: item.id,
       user_id: userId,
       category: item.category,
       title: item.title.trim(),
       sort_order: item.sortOrder,
+      description: item.description,
+      standard: item.standard,
+      parent_item_id: item.parentItemId,
+      split_at_staff: item.splitAtStaff,
     })
     .select('*')
     .single();
@@ -245,6 +250,12 @@ export async function createChecklistItem(
   return {
     id: String(row.id),
     label: String(row.title),
+    description: String(row.description ?? ''),
+    standard: String(row.standard ?? ''),
+    parentItemId: row.parent_item_id ? String(row.parent_item_id) : null,
+    splitAtStaff: typeof row.split_at_staff === 'number' ? row.split_at_staff : null,
+    photos: {},
+    notes: {},
     done: false,
     completedOn: [],
     completedBy: {},

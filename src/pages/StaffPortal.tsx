@@ -8,7 +8,7 @@ import {
   ClipboardList,
   Clock,
   Loader2,
-  Users,
+  Check,
 } from 'lucide-react';
 import {
   DAY_NAMES,
@@ -16,14 +16,16 @@ import {
   dateKey,
   formatTime12,
   hoursBetween,
+  isoWeekNumber,
   mondayOf,
   weekKey,
   weekDates,
 } from '@/lib/dashboard';
 import {
-  StaffError,
   loadStaffPortalData,
-  toggleStaffChecklist,
+  completeStaffChecklist,
+  uploadStaffPhoto,
+  type StaffChecklistItem,
   type StaffChecklistLog,
   type StaffPortalData,
 } from '@/lib/staff';
@@ -32,6 +34,11 @@ type Tab = 'shifts' | 'checklists';
 
 export default function StaffPortal() {
   const { token = '' } = useParams();
+  return <StaffPortalContent key={token} token={token} />;
+}
+
+function StaffPortalContent({ token }: { token: string }) {
+  const [retry, setRetry] = useState(0);
   const today = dateKey(new Date());
   const thisWeek = weekKey(mondayOf(new Date()));
 
@@ -40,105 +47,55 @@ export default function StaffPortal() {
   const [data, setData] = useState<StaffPortalData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [showFullTeam, setShowFullTeam] = useState(false);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
-  const [pendingItem, setPendingItem] = useState<string | null>(null);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const result = await loadStaffPortalData(token, week, today);
-      setData(result);
-    } catch (err) {
-      setError(
-        err instanceof StaffError || err instanceof Error
-          ? err.message
-          : 'Could not load your schedule.',
-      );
-      setData(null);
-    } finally {
-      setLoading(false);
-    }
-  }, [token, week, today]);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+    setData(null);
+    void loadStaffPortalData(token, week, today).then((result) => {
+      if (!cancelled) setData(result);
+    }).catch((err: unknown) => {
+      if (!cancelled) setError(err instanceof Error ? err.message : 'Could not load your schedule.');
+    }).finally(() => {
+      if (!cancelled) setLoading(false);
+    });
+    return () => { cancelled = true; };
+  }, [token, week, today, retry]);
 
   const shiftWeek = useCallback((delta: number) => {
-    const monday = mondayOf(new Date());
     const [y, m, d] = week.split('-').map(Number);
     const base = new Date(y, m - 1, d);
     base.setDate(base.getDate() + delta * 7);
     setWeek(weekKey(base));
-    void monday;
   }, [week]);
 
   const logFor = useMemo(() => {
     const map = new Map<string, StaffChecklistLog>();
-    for (const log of data?.checklistLogs ?? []) map.set(log.itemId, log);
+    for (const log of data?.checklistLogs ?? []) {
+      if (log.completedDate === today) map.set(log.itemId, log);
+    }
     return map;
-  }, [data]);
+  }, [data, today]);
 
   const myHours = useMemo(
     () =>
-      (data?.myShifts ?? []).reduce(
+      (data?.myShifts ?? []).filter((shift) => shift.employeeId === data?.employee.id).reduce(
         (sum, s) => sum + hoursBetween(s.start, s.end),
         0,
       ),
     [data],
   );
 
-  const handleToggle = async (itemId: string) => {
-    if (!data) return;
-    setPendingItem(itemId);
-    const optimisticCompleted = !logFor.has(itemId);
-
-    // Optimistic update.
-    setData((prev) => {
-      if (!prev) return prev;
-      const next: StaffPortalData = {
-        ...prev,
-        checklistLogs: optimisticCompleted
-          ? [
-              ...prev.checklistLogs,
-              {
-                itemId,
-                completedDate: today,
-                completedBy: prev.employee.name,
-                completedAt: new Date().toISOString(),
-              },
-            ]
-          : prev.checklistLogs.filter((l) => l.itemId !== itemId),
-      };
-      return next;
-    });
-
-    try {
-      await toggleStaffChecklist(token, itemId, today, data.employee.name);
-    } catch {
-      // Roll back the optimistic change.
-      setData((prev) => {
-        if (!prev) return prev;
-        return {
-          ...prev,
-          checklistLogs: optimisticCompleted
-            ? prev.checklistLogs.filter((l) => l.itemId !== itemId)
-            : [
-                ...prev.checklistLogs,
-                {
-                  itemId,
-                  completedDate: today,
-                  completedBy: prev.employee.name,
-                  completedAt: new Date().toISOString(),
-                },
-              ],
-        };
-      });
-    } finally {
-      setPendingItem(null);
-    }
+  const refreshChecklist = async () => {
+    const refreshed = await loadStaffPortalData(token, week, today);
+    setData((previous) => previous ? {
+      ...previous,
+      checklistItems: refreshed.checklistItems,
+      checklistLogs: refreshed.checklistLogs,
+    } : previous);
+    return refreshed;
   };
 
   // --- Error / loading states -------------------------------------------
@@ -158,11 +115,13 @@ export default function StaffPortal() {
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-coral-500/20">
             <AlertCircle className="h-7 w-7 text-coral-400" />
           </div>
-          <h1 className="mt-5 font-display text-2xl font-bold">Link not valid</h1>
+          <h1 className="mt-5 font-display text-2xl font-bold">{error?.includes('invalid_access_token') ? 'Link not valid' : 'Could not load your portal'}</h1>
           <p className="mt-2 text-sm leading-relaxed text-ink-300">
-            This staff link is no longer active. Ask your manager for a new link, or check that
-            you copied it correctly.
+            {error?.includes('invalid_access_token')
+              ? 'This staff link is no longer active. Ask your manager for a new link, or check that you copied it correctly.'
+              : 'Please check your connection and try again. If the problem continues, ask your manager to check your access.'}
           </p>
+          <button type="button" onClick={() => setRetry((value) => value + 1)} className="mt-5 rounded-xl bg-grape-600 px-4 py-3 text-sm font-bold">Try again</button>
         </div>
       </div>
     );
@@ -179,11 +138,9 @@ export default function StaffPortal() {
   const weekLabel = `${days[0].toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} – ${days[6].toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
 
   const myByDay = days.map((_, dayIndex) =>
-    data.myShifts.filter((s) => s.day === dayIndex).sort((a, b) => a.start.localeCompare(b.start)),
+    data.myShifts.filter((s) => s.employeeId === employee.id && s.day === dayIndex).sort((a, b) => a.start.localeCompare(b.start)),
   );
-  const teamByDay = days.map((_, dayIndex) =>
-    data.teamShifts.filter((s) => s.day === dayIndex).sort((a, b) => a.start.localeCompare(b.start)),
-  );
+
 
   return (
     <div className="min-h-screen bg-ink-950 pb-28 font-sans text-white antialiased">
@@ -259,10 +216,18 @@ export default function StaffPortal() {
               >
                 <ChevronLeft className="h-5 w-5" />
               </button>
-              <div className="text-center">
-                <p className="text-sm font-bold">{isThisWeek ? 'This Week' : weekLabel}</p>
-                <p className="text-[11px] text-ink-400">{weekLabel}</p>
-              </div>
+              <button
+                type="button"
+                onClick={() => setWeek(thisWeek)}
+                aria-label={`Week ${isoWeekNumber(days[0])}. Jump to current week`}
+                className="rounded-xl px-3 py-1 text-center transition hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-grape-300"
+              >
+                <span className="block text-sm font-bold">
+                  Week {isoWeekNumber(days[0])}
+                  {isThisWeek && <span className="ml-2 text-[10px] font-medium text-grape-200">Current</span>}
+                </span>
+                <span className="block text-[11px] text-ink-300">{weekLabel}</span>
+              </button>
               <button
                 type="button"
                 onClick={() => shiftWeek(1)}
@@ -349,71 +314,6 @@ export default function StaffPortal() {
               })}
             </div>
 
-            {/* Full team toggle */}
-            <div className="mt-4 rounded-2xl border border-white/10 bg-white/[0.04] p-4">
-              <button
-                type="button"
-                onClick={() => setShowFullTeam((v) => !v)}
-                className="flex w-full items-center justify-between text-left"
-              >
-                <span className="flex items-center gap-2.5">
-                  <Users className="h-4 w-4 text-grape-300" />
-                  <span>
-                    <span className="block text-sm font-bold">Full Team Schedule</span>
-                    <span className="block text-[11px] text-ink-400">
-                      {data.teamShifts.length} shift{data.teamShifts.length === 1 ? '' : 's'} this week
-                    </span>
-                  </span>
-                </span>
-                <ChevronRight
-                  className={`h-4 w-4 text-ink-400 transition ${showFullTeam ? 'rotate-90' : ''}`}
-                />
-              </button>
-
-              {showFullTeam && (
-                <div className="mt-4 space-y-4 border-t border-white/10 pt-4">
-                  {days.map((date, dayIndex) => {
-                    const shifts = teamByDay[dayIndex];
-                    if (shifts.length === 0) return null;
-                    return (
-                      <div key={date.toISOString()}>
-                        <p className="mb-2 text-xs font-bold uppercase tracking-wider text-grape-300">
-                          {DAY_SHORT[dayIndex]} · {date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
-                        </p>
-                        <div className="space-y-2">
-                          {shifts.map((s) => (
-                            <div
-                              key={s.id}
-                              className="flex items-center justify-between rounded-xl bg-ink-900/50 px-3.5 py-2.5"
-                            >
-                              <div className="flex items-center gap-2.5">
-                                <span
-                                  className={`flex h-7 w-7 items-center justify-center rounded-lg text-[11px] font-bold ${s.employeeColor}`}
-                                >
-                                  {s.employeeName.charAt(0).toUpperCase()}
-                                </span>
-                                <div>
-                                  <p className="text-sm font-semibold">{s.employeeName}</p>
-                                  <p className="text-[11px] text-ink-400">
-                                    {formatTime12(s.start)} – {formatTime12(s.end)}
-                                  </p>
-                                </div>
-                              </div>
-                              <span className="text-[11px] font-semibold text-ink-400">{s.role}</span>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    );
-                  })}
-                  {data.teamShifts.length === 0 && (
-                    <p className="text-center text-xs text-ink-500">
-                      No published shifts this week.
-                    </p>
-                  )}
-                </div>
-              )}
-            </div>
           </section>
         ) : (
           <section className="pt-4">
@@ -454,6 +354,7 @@ export default function StaffPortal() {
                   >
                     <button
                       type="button"
+                      aria-expanded={isOpen}
                       onClick={() =>
                         setExpanded((prev) => ({ ...prev, [category]: !isOpen }))
                       }
@@ -481,64 +382,16 @@ export default function StaffPortal() {
 
                     {isOpen && (
                       <ul className="border-t border-white/10">
-                        {items.map((item) => {
-                          const log = logFor.get(item.id);
-                          const done = Boolean(log);
-                          const busy = pendingItem === item.id;
-                          return (
-                            <li key={item.id} className="border-b border-white/5 last:border-0">
-                              <button
-                                type="button"
-                                onClick={() => void handleToggle(item.id)}
-                                disabled={busy}
-                                className="flex w-full items-start gap-3 px-4 py-3 text-left transition active:bg-white/5"
-                              >
-                                <span
-                                  className={`mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-md border transition ${
-                                    done
-                                      ? 'border-grape-500 bg-grape-600'
-                                      : 'border-white/25 bg-transparent'
-                                  }`}
-                                >
-                                  {done && (
-                                    <svg
-                                      viewBox="0 0 20 20"
-                                      className="h-3.5 w-3.5 text-white"
-                                      fill="currentColor"
-                                    >
-                                      <path
-                                        fillRule="evenodd"
-                                        d="M16.7 5.3a1 1 0 010 1.4l-7.5 7.5a1 1 0 01-1.4 0L3.3 9.7a1 1 0 111.4-1.4l3.8 3.8 6.8-6.8a1 1 0 011.4 0z"
-                                        clipRule="evenodd"
-                                      />
-                                    </svg>
-                                  )}
-                                </span>
-                                <span className="min-w-0 flex-1">
-                                  <span
-                                    className={`block text-sm ${
-                                      done ? 'text-ink-400 line-through' : 'font-medium text-white'
-                                    }`}
-                                  >
-                                    {item.title}
-                                  </span>
-                                  {done && log && (
-                                    <span className="mt-0.5 block text-[11px] text-grape-300">
-                                      Completed by {log.completedBy} •{' '}
-                                      {log.completedAt
-                                        ? new Date(log.completedAt).toLocaleTimeString('en-US', {
-                                            hour: 'numeric',
-                                            minute: '2-digit',
-                                          })
-                                        : ''}
-                                    </span>
-                                  )}
-                                </span>
-                                {busy && <Loader2 className="mt-0.5 h-3.5 w-3.5 animate-spin text-ink-400" />}
-                              </button>
-                            </li>
-                          );
-                        })}
+                        {items.map((item) => (
+                          <AssignedTask
+                            key={`${token}:${today}:${item.id}`}
+                            item={item}
+                            log={logFor.get(item.id)}
+                            token={token}
+                            date={today}
+                            onRefresh={refreshChecklist}
+                          />
+                        ))}
                       </ul>
                     )}
                   </div>
@@ -547,8 +400,8 @@ export default function StaffPortal() {
             </div>
 
             {totalItems === 0 && (
-              <p className="mt-6 text-center text-sm text-ink-500">
-                No checklist tasks yet. Ask your manager to add them.
+              <p className="mt-6 rounded-2xl border border-white/10 bg-white/[0.04] p-6 text-center text-sm text-ink-300">
+                No assigned tasks today. You’re all caught up.
               </p>
             )}
           </section>
@@ -583,5 +436,165 @@ export default function StaffPortal() {
         </div>
       </nav>
     </div>
+  );
+}
+
+
+type AssignedTaskProps = {
+  item: StaffChecklistItem;
+  log?: StaffChecklistLog;
+  token: string;
+  date: string;
+  onRefresh: () => Promise<StaffPortalData>;
+};
+
+function AssignedTask({ item, log, token, date, onRefresh }: AssignedTaskProps) {
+  const [open, setOpen] = useState(false);
+  const [file, setFile] = useState<File | null>(null);
+  const [photoUrl, setPhotoUrl] = useState('');
+  const [notes, setNotes] = useState('');
+  const [uploading, setUploading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [uploadError, setUploadError] = useState('');
+  const [saveError, setSaveError] = useState('');
+  const [submitted, setSubmitted] = useState(false);
+  const busy = uploading || saving;
+  const panelId = `task-${item.id}`;
+
+  const upload = async (selected: File) => {
+    setFile(selected);
+    setPhotoUrl('');
+    setUploadError('');
+    setSaveError('');
+    if (!selected.type.startsWith('image/')) {
+      setUploadError('Choose an image file to attach proof.');
+      return;
+    }
+    setUploading(true);
+    try {
+      const url = await uploadStaffPhoto(token, item.id, date, selected);
+      if (!url) throw new Error('No photo was saved. Please retry.');
+      setPhotoUrl(url);
+    } catch (err) {
+      setUploadError(err instanceof Error ? err.message : 'Photo upload failed. Please retry.');
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const complete = async () => {
+    if (!photoUrl || busy || log || submitted) return;
+    setSaving(true);
+    setSaveError('');
+    let confirmed = false;
+    try {
+      const result = await completeStaffChecklist(token, item.id, date, photoUrl, notes.trim());
+      if (!result.completed) throw new Error('Completion was not saved. Please try again.');
+      confirmed = true;
+      setSubmitted(true);
+      const refreshed = await onRefresh();
+      if (!refreshed.checklistLogs.some((entry) => entry.itemId === item.id && entry.completedDate === date)) {
+        throw new Error('Completion details are not available yet.');
+      }
+    } catch (err) {
+      setSaveError(confirmed
+        ? 'Completion saved, but the latest details could not be loaded. Refresh details below.'
+        : err instanceof Error ? err.message : 'Could not save completion. Please try again.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const refresh = async () => {
+    setSaving(true);
+    setSaveError('');
+    try {
+      const refreshed = await onRefresh();
+      if (!refreshed.checklistLogs.some((entry) => entry.itemId === item.id && entry.completedDate === date)) {
+        throw new Error('Completion details are not available yet. Please refresh again.');
+      }
+    } catch (err) {
+      setSaveError(err instanceof Error ? err.message : 'Could not refresh details. Please retry.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <li className="border-b border-white/5 last:border-0">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => setOpen((value) => !value)}
+        className="flex w-full items-center gap-3 px-4 py-4 text-left transition hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-grape-300"
+      >
+        <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border ${log ? 'border-grape-500 bg-grape-600' : 'border-white/25'}`}>
+          {log && <Check className="h-4 w-4" aria-hidden="true" />}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-semibold">{item.title}</span>
+          <span className="mt-1 block text-xs text-ink-300">{log ? 'Completed · View proof' : 'Assigned to you · Photo required'}</span>
+        </span>
+        <ChevronRight className={`h-4 w-4 shrink-0 text-ink-300 transition ${open ? 'rotate-90' : ''}`} aria-hidden="true" />
+      </button>
+      <div id={panelId} hidden={!open} className="space-y-5 border-t border-white/10 p-4">
+        <section aria-labelledby={`${panelId}-details`}>
+          <h3 id={`${panelId}-details`} className="text-xs font-bold uppercase tracking-wider text-grape-200">Task Details</h3>
+          <h4 className="mt-3 text-sm font-bold">{item.title}</h4>
+          <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-ink-300">{item.description || 'No additional description provided.'}</p>
+          <div className="mt-3 rounded-xl border border-grape-500/30 bg-grape-500/10 p-3">
+            <p className="text-xs font-bold text-grape-200">Required standard</p>
+            <p className="mt-1 whitespace-pre-wrap break-words text-sm leading-relaxed text-ink-200">{item.standard || 'Complete the task as instructed by your manager.'}</p>
+          </div>
+        </section>
+        <section aria-labelledby={`${panelId}-proof`}>
+          <h3 id={`${panelId}-proof`} className="text-xs font-bold uppercase tracking-wider text-grape-200">Proof of Completion</h3>
+          {log ? (
+            <div className="mt-3 space-y-3">
+              <p className="text-xs leading-relaxed text-grape-200">
+                Completed by {log.completedBy} · {new Date(log.completedAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}
+              </p>
+              {log.photoUrl ? <img src={log.photoUrl} alt={`Completion proof for ${item.title}`} className="max-h-72 w-full rounded-xl object-contain bg-ink-900" /> : <p className="text-sm text-ink-300">No photo recorded.</p>}
+              <div>
+                <p className="text-xs font-bold text-ink-200">Notes</p>
+                <p className="mt-1 whitespace-pre-wrap break-words text-sm text-ink-300">{log.notes || 'No notes added.'}</p>
+              </div>
+            </div>
+          ) : (
+            <form className="mt-3 space-y-3" onSubmit={(event) => { event.preventDefault(); void complete(); }}>
+              <label htmlFor={`${panelId}-photo`} className="block text-sm font-semibold">Photo <span className="text-xs font-normal text-ink-300">(required)</span></label>
+              <p id={`${panelId}-photo-help`} className="text-xs text-ink-300">Take or choose a photo showing the finished task. Photos are compressed before attaching.</p>
+              <input
+                id={`${panelId}-photo`}
+                type="file"
+                accept="image/*"
+                capture="environment"
+                required
+                disabled={busy || submitted}
+                aria-describedby={`${panelId}-photo-help`}
+                onChange={(event) => {
+                  const selected = event.currentTarget.files?.[0];
+                  if (selected) void upload(selected);
+                  else { setFile(null); setPhotoUrl(''); setUploadError(''); }
+                }}
+                className="block w-full min-w-0 rounded-xl border border-white/15 bg-ink-900 p-2 text-xs text-ink-200 file:mr-3 file:rounded-lg file:border-0 file:bg-grape-600 file:px-3 file:py-2 file:font-semibold file:text-white disabled:opacity-50"
+              />
+              {uploading && <p role="status" className="flex items-center gap-2 text-xs text-grape-200"><Loader2 className="h-4 w-4 animate-spin" />Compressing and attaching photo…</p>}
+              {uploadError && <div role="alert" className="rounded-xl bg-coral-500/10 p-3 text-sm text-coral-200"><p>{uploadError}</p>{file && <button type="button" disabled={busy} onClick={() => void upload(file)} className="mt-2 font-bold underline">Retry photo upload</button>}</div>}
+              {photoUrl && <figure><img src={photoUrl} alt={`Attached proof for ${item.title}`} className="max-h-72 w-full rounded-xl object-contain bg-ink-900" /><figcaption className="mt-2 text-xs text-grape-200">Photo attached</figcaption></figure>}
+              <label htmlFor={`${panelId}-notes`} className="block text-sm font-semibold">Notes <span className="text-xs font-normal text-ink-300">(optional)</span></label>
+              <textarea id={`${panelId}-notes`} rows={3} value={notes} disabled={busy || submitted} onChange={(event) => setNotes(event.target.value)} placeholder="Anything your manager should know?" className="block w-full resize-y rounded-xl border border-white/15 bg-ink-900 p-3 text-sm text-white placeholder:text-ink-400 focus:border-grape-300 focus:outline-none disabled:opacity-50" />
+              {saveError && <p role="alert" className="rounded-xl bg-coral-500/10 p-3 text-sm text-coral-200">{saveError}</p>}
+              {submitted ? (
+                <button type="button" disabled={busy} onClick={() => void refresh()} className="w-full rounded-xl bg-grape-600 px-4 py-3 text-sm font-bold disabled:opacity-50">{saving ? 'Loading details…' : 'Refresh completion details'}</button>
+              ) : (
+                <button type="submit" disabled={!photoUrl || busy} className="flex w-full items-center justify-center gap-2 rounded-xl bg-grape-600 px-4 py-3 text-sm font-bold transition hover:bg-grape-500 disabled:cursor-not-allowed disabled:opacity-40">{saving && <Loader2 className="h-4 w-4 animate-spin" />}{saving ? 'Saving completion…' : 'Mark Complete'}</button>
+              )}
+            </form>
+          )}
+        </section>
+      </div>
+    </li>
   );
 }
