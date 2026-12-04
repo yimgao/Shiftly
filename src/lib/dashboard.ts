@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { getSupabase } from '@/lib/supabase';
 import { useAuth } from '@/lib/useAuth';
+import { useStore } from '@/lib/useStore';
 import { syncToSupabase } from '@/lib/dashboard-sync';
 import { defaultChecklistData } from '@/lib/checklists';
 
@@ -89,7 +90,7 @@ export type DashboardData = {
 };
 
 export const AVATAR_COLORS = [
-  'bg-grape-500',
+  'bg-brand-500',
   'bg-coral-500',
   'bg-brand-500',
   'bg-amber2-500',
@@ -447,7 +448,7 @@ function toShifts(rows: SupabaseRow[]): Shift[] {
 }
 
 /**
- * Loads every row owned by the signed-in manager and folds it into the same
+ * Loads every row owned by the resolved store owner and folds it into the same
  * shape the local adapter uses.
  */
 export async function loadSupabaseData(userId: string): Promise<DashboardData> {
@@ -650,15 +651,16 @@ export async function seedSupabaseChecklist(userId: string): Promise<void> {
 export type DashboardMode = 'local' | 'supabase';
 
 export function useDashboard() {
-  const { user, demoMode } = useAuth();
+  const { demoMode } = useAuth();
+  const { ownerUserId } = useStore();
   // Start empty rather than with the demo seed: an authenticated user must
   // never see (or act on) demo employees before their real data arrives.
   const [data, setData] = useState<DashboardData>(() => emptyData());
   const [mode, setMode] = useState<DashboardMode>('local');
   const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
 
-  const useSupabase = Boolean(user) && !demoMode;
+  const useSupabase = !demoMode;
 
   // Keep a snapshot of the last synced state so we can diff against it.
   const syncedRef = useRef<DashboardData | null>(null);
@@ -673,7 +675,8 @@ export function useDashboard() {
   useEffect(() => {
     let cancelled = false;
 
-    if (!useSupabase || !user) {
+    if (demoMode) {
+      setLoading(false);
       setMode('local');
       const local = loadLocalData();
       dataRef.current = local;
@@ -683,15 +686,19 @@ export function useDashboard() {
       return;
     }
 
+    dataRef.current = emptyData();
+    setData(dataRef.current);
+    syncedRef.current = null;
     setMode('supabase');
     setLoading(true);
+    if (!ownerUserId) return;
     setError(null);
     syncedRef.current = null;
 
     (async () => {
       try {
-        await seedSupabaseChecklist(user.id);
-        const loaded = await loadSupabaseData(user.id);
+        await seedSupabaseChecklist(ownerUserId);
+        const loaded = await loadSupabaseData(ownerUserId);
         if (cancelled) return;
         dataRef.current = loaded;
         setData(loaded);
@@ -707,21 +714,25 @@ export function useDashboard() {
     return () => {
       cancelled = true;
     };
-  }, [useSupabase, user]);
+  }, [useSupabase, demoMode, ownerUserId]);
 
   // Persist only in Demo Mode — Supabase is the source of truth otherwise.
   const update = (fn: (d: DashboardData) => DashboardData) => {
+    if (!demoMode && (!ownerUserId || loading || !syncedRef.current || error)) {
+      setError('Store data is not ready. Reload before making changes.');
+      return;
+    }
     // Compute the next state from the current value directly. Doing this inside
     // a `setData` updater would run it twice in StrictMode and kick off two
     // identical Supabase writes.
     const previous = dataRef.current;
     const next = fn(previous);
-    if (mode === 'local') saveLocalData(next);
+    if (demoMode) saveLocalData(next);
     dataRef.current = next;
     setData(next);
 
-    if (mode === 'supabase' && user) {
-      const userId = user.id;
+    if (!demoMode && ownerUserId) {
+      const userId = ownerUserId;
       // Chain onto the previous sync so the diff always starts from the state
       // the last write finished with.
       syncChainRef.current = syncChainRef.current
@@ -739,7 +750,10 @@ export function useDashboard() {
   const flush = () => syncChainRef.current;
   const refresh = async () => {
     await flush();
-    const loaded = mode === 'supabase' && user ? await loadSupabaseData(user.id) : loadLocalData();
+    if (!demoMode && !ownerUserId) throw new Error('Your store has not loaded.');
+    const loaded = demoMode ? loadLocalData() : await loadSupabaseData(ownerUserId!);
+    setError(null);
+    setLoading(false);
     dataRef.current = loaded;
     syncedRef.current = mode === 'supabase' ? loaded : null;
     setData(loaded);

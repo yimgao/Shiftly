@@ -14,7 +14,7 @@ export default function RequireAuth({ children }: { children: React.ReactNode })
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-ink-950 text-white">
-        <Loader2 className="h-6 w-6 animate-spin text-grape-400" />
+        <Loader2 className="h-6 w-6 animate-spin text-brand-400" />
         <span className="ml-3 text-sm font-medium text-ink-300">Loading your store…</span>
       </div>
     );

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
@@ -56,11 +56,18 @@ type Draft = {
 };
 
 export default function Schedule() {
-  const { data, update, uid, mondayOf } = useDashboard();
+  const { data, update, uid, mondayOf, loading: dataLoading, error: dataError } = useDashboard();
   const { query, isEmpty } = useSearch();
   const [weekOffset, setWeekOffset] = useState(0);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [copied, setCopied] = useState(false);
+  // Mobile shows one day at a time; desktop shows the full 7-day grid.
+  const [mobileDay, setMobileDay] = useState(() => {
+    const today = new Date();
+    const dow = (today.getDay() + 6) % 7; // 0 = Monday
+    return dow;
+  });
+  const dayStripRef = useRef<HTMLDivElement>(null);
 
   const monday = useMemo(
     () => mondayOf(new Date(Date.now() + weekOffset * 7 * 86400000)),
@@ -84,6 +91,23 @@ export default function Schedule() {
     () => data.employees.filter((e) => matchesEmployee(e, query)),
     [data.employees, query]
   );
+
+  // Keep the selected day chip visible on narrow screens, where the 7-day
+  // strip scrolls horizontally and later days would otherwise sit off-screen.
+  useEffect(() => {
+    const strip = dayStripRef.current;
+    if (!strip) return;
+    const chip = strip.querySelector<HTMLElement>(
+      `[data-day-chip="${mobileDay}"]`
+    );
+    if (!chip) return;
+    const target = chip.offsetLeft - (strip.clientWidth - chip.offsetWidth) / 2;
+    // Clamp to the real scroll range: the last chips cannot be centered because
+    // there is not enough content to their right, so they would stay clipped.
+    const maxScroll = strip.scrollWidth - strip.clientWidth;
+    const left = Math.min(Math.max(0, target), Math.max(0, maxScroll));
+    strip.scrollTo({ left, behavior: 'smooth' });
+  }, [mobileDay, weekDates]);
 
   const openCell = (employeeId: string, day: number) => {
     const existing = weekShifts.find((s) => s.employeeId === employeeId && s.day === day);
@@ -190,6 +214,8 @@ export default function Schedule() {
 
   const canCopy = data.shifts.some((s) => s.week === weekKey(mondayOf(new Date(monday.getTime() - 7 * 86400000))));
 
+  if (dataLoading || dataError) return <section className="rounded-2xl border border-ink-100 bg-white p-6 shadow-card"><p role={dataError ? 'alert' : 'status'} className="text-sm text-ink-700">{dataError || 'Loading store data…'}</p>{dataError && <button onClick={() => window.location.reload()} className="mt-4 rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white">Reload store data</button>}</section>;
+
   return (
     <div className="mx-auto w-full max-w-6xl min-w-0">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -211,7 +237,7 @@ export default function Schedule() {
             </button>
             <button
               onClick={() => setWeekOffset(0)}
-              className="px-3 text-xs font-semibold text-ink-600 hover:text-grape-600"
+              className="px-3 text-xs font-semibold text-ink-600 hover:text-brand-600"
             >
               Week {isoWeekNumber(monday)}
               {weekOffset === 0 && <span className="ml-1.5 text-[10px] font-normal text-ink-400">Current</span>}
@@ -230,7 +256,7 @@ export default function Schedule() {
             title={canCopy ? 'Copy last week’s shifts onto this week' : 'No shifts to copy from last week'}
             className={`flex items-center gap-2 rounded-full border px-4 py-2.5 text-sm font-bold transition active:scale-95 ${
               canCopy
-                ? 'border-ink-200 bg-white text-ink-700 hover:border-grape-300 hover:bg-grape-50 hover:text-grape-700'
+                ? 'border-ink-200 bg-white text-ink-700 hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700'
                 : 'cursor-not-allowed border-ink-100 bg-ink-50 text-ink-300'
             }`}
           >
@@ -243,7 +269,7 @@ export default function Schedule() {
             className={`flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-bold transition active:scale-95 ${
               isPublished
                 ? 'cursor-default bg-brand-50 text-brand-600'
-                : 'bg-grape-900 text-white hover:bg-grape-800'
+                : 'bg-brand-900 text-white hover:bg-brand-800'
             }`}
           >
             <Upload className="h-4 w-4" />
@@ -263,7 +289,144 @@ export default function Schedule() {
         </p>
       )}
 
-      <div className="mt-6 w-full min-w-0 overflow-x-auto rounded-2xl border border-ink-100 bg-white shadow-card">
+      {/* Mobile: day switcher + that day's shifts. The 7-day grid below is
+          hidden on small screens because it forces horizontal scrolling. */}
+      <div className="mt-6 md:hidden">
+        <div
+          ref={dayStripRef}
+          role="tablist"
+          aria-label="Day of week"
+          className="flex snap-x snap-mandatory gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          {DAYS.map((d, i) => {
+            const date = weekDates[i];
+            const count = weekShifts.filter((s) => s.day === i).length;
+            const active = mobileDay === i;
+            return (
+              <button
+                key={d}
+                role="tab"
+                aria-selected={active}
+                data-day-chip={i}
+                onClick={() => setMobileDay(i)}
+                className={`flex min-w-[3.25rem] flex-1 snap-start flex-col items-center rounded-2xl border px-2 py-2.5 transition ${
+                  active
+                    ? 'border-brand-600 bg-brand-600 text-white shadow-card'
+                    : 'border-ink-100 bg-white text-ink-500 hover:border-brand-300'
+                }`}
+              >
+                <span className="text-[10px] font-bold uppercase tracking-wider">
+                  {d}
+                </span>
+                <span
+                  className={`text-base font-bold leading-tight ${
+                    active ? 'text-white' : 'text-ink-900'
+                  }`}
+                >
+                  {date.getDate()}
+                </span>
+                <span
+                  className={`mt-0.5 text-[10px] font-semibold ${
+                    active
+                      ? 'text-brand-100'
+                      : count > 0
+                        ? 'text-brand-600'
+                        : 'text-ink-300'
+                  }`}
+                >
+                  {count > 0 ? `${count} shift${count > 1 ? 's' : ''}` : 'Off'}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="mt-4 space-y-3">
+          {visibleEmployees.length === 0 ? (
+            <div className="rounded-2xl border border-ink-100 bg-white px-6 py-12 text-center shadow-card">
+              <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-ink-50">
+                {isEmpty ? (
+                  <Users className="h-7 w-7 text-brand-500" />
+                ) : (
+                  <SearchX className="h-7 w-7 text-ink-400" />
+                )}
+              </span>
+              <p className="mt-4 font-display font-bold text-ink-900">
+                {isEmpty ? 'No team members yet' : 'No matches found'}
+              </p>
+              <p className="mt-1 text-sm text-ink-500">
+                {isEmpty
+                  ? 'Add your first employee to start scheduling.'
+                  : `No team member matches “${query.trim()}”. Try a different name or role.`}
+              </p>
+            </div>
+          ) : (
+            visibleEmployees.map((emp) => {
+              const dayShifts = weekShifts.filter(
+                (s) => s.employeeId === emp.id && s.day === mobileDay
+              );
+              const weeklyHours = hoursByEmployee.get(emp.id) ?? 0;
+              return (
+                <div
+                  key={emp.id}
+                  className="flex flex-wrap items-center gap-3 rounded-2xl border border-ink-100 bg-white p-3 shadow-card"
+                >
+                  <span
+                    className={`flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full text-xs font-bold text-white ${emp.color}`}
+                  >
+                    {emp.name
+                      .split(' ')
+                      .map((n) => n[0])
+                      .join('')}
+                  </span>
+                  <div className="min-w-0 flex-1 basis-24">
+                    <p className="truncate text-sm font-semibold text-ink-900">
+                      {emp.name}
+                    </p>
+                    <p className="truncate text-xs text-ink-400">
+                      {emp.role}
+                      {weeklyHours > 0 && (
+                        <span className="font-semibold text-ink-500">
+                          {' '}
+                          • {formatWeeklyHours(weeklyHours)}
+                        </span>
+                      )}
+                    </p>
+                  </div>
+                  {dayShifts.length > 0 ? (
+                    <div className="flex min-w-0 basis-full flex-col items-stretch gap-1.5 sm:basis-auto sm:flex-row sm:items-center">
+                      {dayShifts.map((shift) => (
+                        <button
+                          key={shift.id ?? `${shift.employeeId}-${shift.start}-${shift.end}`}
+                          onClick={() => openCell(emp.id, mobileDay)}
+                          className="rounded-xl border border-brand-200 bg-brand-50 px-3 py-2 text-left transition hover:border-brand-400"
+                        >
+                          <span className="block text-xs font-bold text-brand-800">
+                            {fmtTime(shift.start)} – {fmtTime(shift.end)}
+                          </span>
+                          <span className="block text-[11px] text-brand-500">
+                            {shift.role} · {shiftHours(shift)}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <button
+                      onClick={() => openCell(emp.id, mobileDay)}
+                      aria-label={`Add shift for ${emp.name} on ${DAYS[mobileDay]}`}
+                      className="h-10 w-10 flex-shrink-0 rounded-xl border border-dashed border-ink-200 text-ink-300 transition hover:border-brand-400 hover:text-brand-600"
+                    >
+                      +
+                    </button>
+                  )}
+                </div>
+              );
+            })
+          )}
+        </div>
+      </div>
+
+      <div className="mt-6 hidden w-full min-w-0 overflow-x-auto rounded-2xl border border-ink-100 bg-white shadow-card md:block">
         <table className="w-full min-w-[1102px] table-fixed border-collapse">
           <colgroup>
             <col className="w-48" />
@@ -294,7 +457,7 @@ export default function Schedule() {
                 <td colSpan={DAYS.length + 1} className="px-6 py-16 text-center">
                   <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-ink-50">
                     {isEmpty ? (
-                      <Users className="h-7 w-7 text-grape-500" />
+                      <Users className="h-7 w-7 text-brand-500" />
                     ) : (
                       <SearchX className="h-7 w-7 text-ink-400" />
                     )}
@@ -350,16 +513,16 @@ export default function Schedule() {
                             onClick={() => openCell(emp.id, day)}
                             className={`h-16 w-full rounded-xl border text-xs transition ${
                               shift
-                                ? 'border-grape-200 bg-grape-50 hover:border-grape-400'
-                                : 'border-dashed border-ink-100 text-transparent hover:border-grape-300 hover:bg-grape-50/50'
+                                ? 'border-brand-200 bg-brand-50 hover:border-brand-400'
+                                : 'border-dashed border-ink-100 text-transparent hover:border-brand-300 hover:bg-brand-50/50'
                             }`}
                           >
                             {shift ? (
                               <span className="block px-2">
-                                <span className="block font-bold text-grape-800">
+                                <span className="block font-bold text-brand-800">
                                   {fmtTime(shift.start)} – {fmtTime(shift.end)}
                                 </span>
-                                <span className="block text-[11px] text-grape-500">
+                                <span className="block text-[11px] text-brand-500">
                                   {shift.role} · {shiftHours(shift)}
                                 </span>
                               </span>
@@ -411,7 +574,7 @@ export default function Schedule() {
                       p ? { ...p, employeeId: e.target.value, role: emp?.role ?? p.role } : p
                     );
                   }}
-                  className="w-full rounded-xl border border-ink-200 px-3.5 py-2.5 text-sm outline-none transition focus:border-grape-500 focus:ring-2 focus:ring-grape-500/20"
+                  className="w-full rounded-xl border border-ink-200 px-3.5 py-2.5 text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
                 >
                   {data.employees.map((e) => (
                     <option key={e.id} value={e.id}>
@@ -428,7 +591,7 @@ export default function Schedule() {
                   onChange={(e) =>
                     setDraft((p) => (p ? { ...p, day: Number(e.target.value) } : p))
                   }
-                  className="w-full rounded-xl border border-ink-200 px-3.5 py-2.5 text-sm outline-none transition focus:border-grape-500 focus:ring-2 focus:ring-grape-500/20"
+                  className="w-full rounded-xl border border-ink-200 px-3.5 py-2.5 text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
                 >
                   {DAYS.map((d, i) => (
                     <option key={d} value={i}>
@@ -449,7 +612,7 @@ export default function Schedule() {
                     onChange={(e) =>
                       setDraft((p) => (p ? { ...p, start: e.target.value } : p))
                     }
-                    className="w-full rounded-xl border border-ink-200 px-3.5 py-2.5 text-sm outline-none transition focus:border-grape-500 focus:ring-2 focus:ring-grape-500/20"
+                    className="w-full rounded-xl border border-ink-200 px-3.5 py-2.5 text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
                   />
                 </div>
                 <div>
@@ -458,7 +621,7 @@ export default function Schedule() {
                     type="time"
                     value={draft.end}
                     onChange={(e) => setDraft((p) => (p ? { ...p, end: e.target.value } : p))}
-                    className="w-full rounded-xl border border-ink-200 px-3.5 py-2.5 text-sm outline-none transition focus:border-grape-500 focus:ring-2 focus:ring-grape-500/20"
+                    className="w-full rounded-xl border border-ink-200 px-3.5 py-2.5 text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
                   />
                 </div>
               </div>
@@ -469,7 +632,7 @@ export default function Schedule() {
                   type="text"
                   value={draft.role}
                   onChange={(e) => setDraft((p) => (p ? { ...p, role: e.target.value } : p))}
-                  className="w-full rounded-xl border border-ink-200 px-3.5 py-2.5 text-sm outline-none transition focus:border-grape-500 focus:ring-2 focus:ring-grape-500/20"
+                  className="w-full rounded-xl border border-ink-200 px-3.5 py-2.5 text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
                 />
               </div>
             </div>
@@ -485,7 +648,7 @@ export default function Schedule() {
               )}
               <button
                 onClick={saveDraft}
-                className="ml-auto rounded-full bg-grape-900 px-6 py-2.5 text-sm font-bold text-white transition hover:bg-grape-800 active:scale-95"
+                className="ml-auto rounded-full bg-brand-900 px-6 py-2.5 text-sm font-bold text-white transition hover:bg-brand-800 active:scale-95"
               >
                 Save shift
               </button>

@@ -3,6 +3,11 @@ import { AuthProvider } from '@/lib/auth';
 import RequireAuth from '@/components/RequireAuth';
 import Landing from '@/pages/Landing';
 import Login from '@/pages/Login';
+import AuthRecovery from '@/pages/AuthRecovery';
+import RecoveryGate from '@/pages/RecoveryGate';
+import { StoreProvider } from '@/lib/store-context';
+import JoinStore from '@/pages/JoinStore';
+import StoreSettings from '@/pages/StoreSettings';
 import StaffPortal from '@/pages/StaffPortal';
 import AppLayout from '@/components/dashboard/AppLayout';
 import Schedule from '@/components/dashboard/Schedule';
@@ -14,10 +19,16 @@ export default function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
+        <RecoveryGate>
+        <StoreProvider>
         <Routes>
           <Route path="/" element={<Landing />} />
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<Login />} />
+          <Route path="/forgot-password" element={<AuthRecovery key="forgot" />} />
+          <Route path="/reset-password" element={<AuthRecovery key="reset" />} />
+          <Route path="/resend-confirmation" element={<AuthRecovery key="resend" />} />
+          <Route path="/join" element={<JoinStore />} />
           <Route path="/staff/:token" element={<StaffPortal />} />
           <Route
             path="/app"
@@ -32,8 +43,11 @@ export default function App() {
             <Route path="team" element={<Team />} />
             <Route path="checklists" element={<Checklists />} />
             <Route path="quick-start" element={<QuickStart />} />
+            <Route path="settings" element={<StoreSettings />} />
           </Route>
         </Routes>
+        </StoreProvider>
+        </RecoveryGate>
       </AuthProvider>
     </BrowserRouter>
   );

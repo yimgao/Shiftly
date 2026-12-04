@@ -69,8 +69,8 @@ export default function QuickStart() {
 
   return (
     <div className="mx-auto max-w-4xl">
-      <section className="relative overflow-hidden rounded-3xl bg-grape-900 p-6 text-white sm:p-8">
-        <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-grape-600/40 blur-3xl" />
+      <section className="relative overflow-hidden rounded-3xl bg-brand-900 p-6 text-white sm:p-8">
+        <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-brand-600/40 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-24 left-1/3 h-48 w-48 rounded-full bg-brand-500/20 blur-3xl" />
 
         <div className="relative flex flex-wrap items-start justify-between gap-6">
@@ -91,7 +91,7 @@ export default function QuickStart() {
                 {allDone ? 'All set! Your store is ready.' : 'Welcome to Shiftly'}
               </h1>
             </div>
-            <p className="mt-3 max-w-xl text-sm leading-relaxed text-grape-100">
+            <p className="mt-3 max-w-xl text-sm leading-relaxed text-brand-100">
               {allDone
                 ? 'Your team, schedule and checklists are live. Revisit any step below whenever you need a refresher.'
                 : `${completed} of ${total} steps completed. About ${minutesLeft} min left to finish setup.`}
@@ -99,7 +99,7 @@ export default function QuickStart() {
           </div>
 
           <div className="w-full max-w-xs">
-            <div className="flex items-center justify-between text-xs font-semibold text-grape-100">
+            <div className="flex items-center justify-between text-xs font-semibold text-brand-100">
               <span>{percent}% complete</span>
               <span>
                 {completed} of {total}
@@ -118,7 +118,7 @@ export default function QuickStart() {
                 style={{ width: `${percent}%` }}
               />
             </div>
-            <p className="mt-2 text-xs text-grape-200">
+            <p className="mt-2 text-xs text-brand-200">
               {allDone
                 ? 'Every onboarding step is complete.'
                 : `Estimated ${minutesLeft} min remaining`}
@@ -132,7 +132,7 @@ export default function QuickStart() {
           <h2 className="font-display text-lg font-bold text-ink-900">Getting started</h2>
           <span
             className={`rounded-full px-3 py-1 text-xs font-bold ${
-              allDone ? 'bg-brand-50 text-brand-600' : 'bg-grape-50 text-grape-700'
+              allDone ? 'bg-brand-50 text-brand-600' : 'bg-brand-50 text-brand-700'
             }`}
           >
             {allDone
@@ -165,7 +165,7 @@ export default function QuickStart() {
                     className={`flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl ${
                       step.done
                         ? 'bg-brand-50 text-brand-600'
-                        : 'bg-grape-50 text-grape-600'
+                        : 'bg-brand-50 text-brand-600'
                     }`}
                   >
                     {step.done ? (
@@ -220,7 +220,7 @@ export default function QuickStart() {
                           type="button"
                           tabIndex={open ? 0 : -1}
                           onClick={() => navigate(step.to)}
-                          className="flex items-center gap-2 rounded-full bg-grape-900 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-grape-800 active:scale-95"
+                          className="flex items-center gap-2 rounded-full bg-brand-900 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-brand-800 active:scale-95"
                         >
                           {step.cta}
                           <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -231,7 +231,7 @@ export default function QuickStart() {
                             type="button"
                             tabIndex={open ? 0 : -1}
                             onClick={markShared}
-                            className="text-xs font-semibold text-ink-400 underline decoration-ink-200 underline-offset-4 transition hover:text-grape-600"
+                            className="text-xs font-semibold text-ink-400 underline decoration-ink-200 underline-offset-4 transition hover:text-brand-600"
                           >
                             Mark done
                           </button>
@@ -254,13 +254,13 @@ export default function QuickStart() {
 
       <section className="mt-6 rounded-2xl border border-ink-100 bg-white p-5 shadow-card sm:p-6">
         <div className="flex items-center gap-2">
-          <Sparkles className="h-4 w-4 text-grape-500" aria-hidden="true" />
+          <Sparkles className="h-4 w-4 text-brand-500" aria-hidden="true" />
           <h2 className="font-display text-base font-bold text-ink-900">How Shiftly works</h2>
         </div>
         <div className="mt-4 grid gap-4 sm:grid-cols-3">
           {tips.map((tip) => (
             <div key={tip.title} className="rounded-xl bg-[#F7F8FA] p-4">
-              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-white text-grape-600 shadow-sm">
+              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-white text-brand-600 shadow-sm">
                 <tip.icon className="h-4 w-4" aria-hidden="true" />
               </span>
               <p className="mt-3 text-sm font-bold text-ink-900">{tip.title}</p>

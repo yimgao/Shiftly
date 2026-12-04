@@ -103,7 +103,7 @@ function StaffPortalContent({ token }: { token: string }) {
   if (loading && !data) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-ink-950 text-white">
-        <Loader2 className="h-6 w-6 animate-spin text-grape-400" />
+        <Loader2 className="h-6 w-6 animate-spin text-brand-400" />
       </div>
     );
   }
@@ -121,7 +121,7 @@ function StaffPortalContent({ token }: { token: string }) {
               ? 'This staff link is no longer active. Ask your manager for a new link, or check that you copied it correctly.'
               : 'Please check your connection and try again. If the problem continues, ask your manager to check your access.'}
           </p>
-          <button type="button" onClick={() => setRetry((value) => value + 1)} className="mt-5 rounded-xl bg-grape-600 px-4 py-3 text-sm font-bold">Try again</button>
+          <button type="button" onClick={() => setRetry((value) => value + 1)} className="mt-5 rounded-xl bg-brand-600 px-4 py-3 text-sm font-bold">Try again</button>
         </div>
       </div>
     );
@@ -159,13 +159,13 @@ function StaffPortalContent({ token }: { token: string }) {
   return (
     <div className="min-h-screen bg-ink-950 pb-28 font-sans text-white antialiased">
       {/* Header */}
-      <header className="relative overflow-hidden bg-grape-700 pb-10 pt-8">
+      <header className="relative overflow-hidden bg-brand-700 pb-10 pt-8">
         <div className="pointer-events-none absolute inset-0">
-          <div className="absolute -top-24 left-1/2 h-64 w-64 -translate-x-1/2 rounded-full bg-grape-500/40 blur-3xl" />
-          <div className="absolute -bottom-20 right-0 h-48 w-48 rounded-full bg-grape-500/30 blur-3xl" />
+          <div className="absolute -top-24 left-1/2 h-64 w-64 -translate-x-1/2 rounded-full bg-brand-500/40 blur-3xl" />
+          <div className="absolute -bottom-20 right-0 h-48 w-48 rounded-full bg-brand-500/30 blur-3xl" />
         </div>
         <div className="relative mx-auto max-w-md px-5">
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-grape-200">
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-200">
             Shiftly · Rosedale Café
           </p>
           <div className="mt-3 flex items-center gap-3.5">
@@ -178,7 +178,7 @@ function StaffPortalContent({ token }: { token: string }) {
               <h1 className="truncate font-display text-2xl font-bold tracking-tight">
                 {employee.name}
               </h1>
-              <p className="mt-0.5 flex items-center gap-1.5 text-sm text-grape-100">
+              <p className="mt-0.5 flex items-center gap-1.5 text-sm text-brand-100">
                 <ClipboardList className="h-3.5 w-3.5" />
                 {employee.role}
               </p>
@@ -206,7 +206,7 @@ function StaffPortalContent({ token }: { token: string }) {
                   onClick={() => setTab(t.id)}
                   className={`flex items-center justify-center gap-2 rounded-full py-2.5 text-sm font-bold transition ${
                     active
-                      ? 'bg-grape-600 text-white shadow-lg shadow-grape-600/25'
+                      ? 'bg-brand-600 text-white shadow-lg shadow-brand-600/25'
                       : 'text-ink-300 hover:text-white'
                   }`}
                 >
@@ -234,11 +234,11 @@ function StaffPortalContent({ token }: { token: string }) {
                 type="button"
                 onClick={() => setWeek(thisWeek)}
                 aria-label={`Week ${isoWeekNumber(days[0])}. Jump to current week`}
-                className="rounded-xl px-3 py-1 text-center transition hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-grape-300"
+                className="rounded-xl px-3 py-1 text-center transition hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-300"
               >
                 <span className="block text-sm font-bold">
                   Week {isoWeekNumber(days[0])}
-                  {isThisWeek && <span className="ml-2 text-[10px] font-medium text-grape-200">Current</span>}
+                  {isThisWeek && <span className="ml-2 text-[10px] font-medium text-brand-200">Current</span>}
                 </span>
                 <span className="block text-[11px] text-ink-300">{weekLabel}</span>
               </button>
@@ -253,12 +253,12 @@ function StaffPortalContent({ token }: { token: string }) {
             </div>
 
             {/* Hours badge */}
-            <div className="mt-4 flex items-center justify-between rounded-2xl border border-grape-500/25 bg-grape-500/10 px-4 py-3">
-              <span className="flex items-center gap-2 text-sm font-semibold text-grape-100">
+            <div className="mt-4 flex items-center justify-between rounded-2xl border border-brand-500/25 bg-brand-500/10 px-4 py-3">
+              <span className="flex items-center gap-2 text-sm font-semibold text-brand-100">
                 <Clock className="h-4 w-4" />
                 Scheduled hours
               </span>
-              <span className="rounded-full bg-grape-600 px-3 py-1 text-sm font-bold">
+              <span className="rounded-full bg-brand-600 px-3 py-1 text-sm font-bold">
                 {myHours}h
               </span>
             </div>
@@ -273,7 +273,7 @@ function StaffPortalContent({ token }: { token: string }) {
                     key={date.toISOString()}
                     className={`rounded-2xl border p-4 transition ${
                       isToday
-                        ? 'border-grape-500/40 bg-grape-500/[0.08]'
+                        ? 'border-brand-500/40 bg-brand-500/[0.08]'
                         : 'border-white/10 bg-white/[0.04]'
                     }`}
                   >
@@ -281,7 +281,7 @@ function StaffPortalContent({ token }: { token: string }) {
                       <div className="flex items-center gap-2.5">
                         <span
                           className={`flex h-9 w-9 items-center justify-center rounded-xl text-xs font-bold ${
-                            isToday ? 'bg-grape-600 text-white' : 'bg-white/10 text-ink-300'
+                            isToday ? 'bg-brand-600 text-white' : 'bg-white/10 text-ink-300'
                           }`}
                         >
                           {DAY_SHORT[dayIndex]}
@@ -290,7 +290,7 @@ function StaffPortalContent({ token }: { token: string }) {
                           <p className="text-sm font-bold">{DAY_NAMES[dayIndex]}</p>
                           <p className="text-[11px] text-ink-400">
                             {date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
-                            {isToday && <span className="ml-1.5 text-grape-300">Today</span>}
+                            {isToday && <span className="ml-1.5 text-brand-300">Today</span>}
                           </p>
                         </div>
                       </div>
@@ -309,7 +309,7 @@ function StaffPortalContent({ token }: { token: string }) {
                             className="flex items-center justify-between rounded-xl bg-ink-900/50 px-3.5 py-2.5"
                           >
                             <div className="flex items-center gap-2.5">
-                              <span className="h-8 w-1 rounded-full bg-grape-500" />
+                              <span className="h-8 w-1 rounded-full bg-brand-500" />
                               <div>
                                 <p className="text-sm font-bold">
                                   {formatTime12(s.start)} – {formatTime12(s.end)}
@@ -335,13 +335,13 @@ function StaffPortalContent({ token }: { token: string }) {
             <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-4">
               <div className="flex items-center justify-between text-sm">
                 <span className="font-bold">Today's progress</span>
-                <span className="font-bold text-grape-300">
+                <span className="font-bold text-brand-300">
                   {doneCount}/{totalItems}
                 </span>
               </div>
               <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/10">
                 <div
-                  className="h-full rounded-full bg-grape-500 transition-all duration-300"
+                  className="h-full rounded-full bg-brand-500 transition-all duration-300"
                   style={{ width: `${progress}%` }}
                 />
               </div>
@@ -374,7 +374,7 @@ function StaffPortalContent({ token }: { token: string }) {
                       className="flex w-full items-center justify-between px-4 py-3.5 text-left"
                     >
                       <span className="flex min-w-0 items-center gap-2.5">
-                        <ClipboardList className="h-4 w-4 shrink-0 text-grape-300" />
+                        <ClipboardList className="h-4 w-4 shrink-0 text-brand-300" />
                         <span className="truncate text-sm font-bold">
                           {group.category} • {group.sectionName}
                         </span>
@@ -383,7 +383,7 @@ function StaffPortalContent({ token }: { token: string }) {
                         <span
                           className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
                             groupDone === group.items.length
-                              ? 'bg-grape-600 text-white'
+                              ? 'bg-brand-600 text-white'
                               : 'bg-white/10 text-ink-300'
                           }`}
                         >
@@ -440,7 +440,7 @@ function StaffPortalContent({ token }: { token: string }) {
                 type="button"
                 onClick={() => setTab(t.id)}
                 className={`flex flex-col items-center gap-1 rounded-xl py-2 text-[11px] font-bold transition ${
-                  active ? 'bg-grape-600/15 text-grape-300' : 'text-ink-400'
+                  active ? 'bg-brand-600/15 text-brand-300' : 'text-ink-400'
                 }`}
               >
                 <Icon className="h-5 w-5" />
@@ -542,9 +542,9 @@ function AssignedTask({ item, log, token, date, onRefresh }: AssignedTaskProps) 
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((value) => !value)}
-        className="flex w-full items-center gap-3 px-4 py-4 text-left transition hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-grape-300"
+        className="flex w-full items-center gap-3 px-4 py-4 text-left transition hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-300"
       >
-        <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border ${log ? 'border-grape-500 bg-grape-600' : 'border-white/25'}`}>
+        <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border ${log ? 'border-brand-500 bg-brand-600' : 'border-white/25'}`}>
           {log && <Check className="h-4 w-4" aria-hidden="true" />}
         </span>
         <span className="min-w-0 flex-1">
@@ -555,20 +555,20 @@ function AssignedTask({ item, log, token, date, onRefresh }: AssignedTaskProps) 
       </button>
       <div id={panelId} hidden={!open} className="space-y-5 border-t border-white/10 p-4">
         <section aria-labelledby={`${panelId}-details`}>
-          <h3 id={`${panelId}-details`} className="text-xs font-bold uppercase tracking-wider text-grape-200">Section 1 · Task details</h3>
-          <p className="mt-2 text-[11px] font-semibold text-grape-200">{item.category} • {item.sectionName}</p>
+          <h3 id={`${panelId}-details`} className="text-xs font-bold uppercase tracking-wider text-brand-200">Section 1 · Task details</h3>
+          <p className="mt-2 text-[11px] font-semibold text-brand-200">{item.category} • {item.sectionName}</p>
           <h4 className="mt-1 text-sm font-bold">{item.title}</h4>
           <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-ink-300">{item.description || 'No additional description provided.'}</p>
-          <div className="mt-3 rounded-xl border border-grape-500/30 bg-grape-500/10 p-3">
-            <p className="text-xs font-bold text-grape-200">Required standard</p>
+          <div className="mt-3 rounded-xl border border-brand-500/30 bg-brand-500/10 p-3">
+            <p className="text-xs font-bold text-brand-200">Required standard</p>
             <p className="mt-1 whitespace-pre-wrap break-words text-sm leading-relaxed text-ink-200">{item.standard || 'Complete the task as instructed by your manager.'}</p>
           </div>
         </section>
         <section aria-labelledby={`${panelId}-proof`}>
-          <h3 id={`${panelId}-proof`} className="text-xs font-bold uppercase tracking-wider text-grape-200">Section 2 · Proof of completion</h3>
+          <h3 id={`${panelId}-proof`} className="text-xs font-bold uppercase tracking-wider text-brand-200">Section 2 · Proof of completion</h3>
           {log ? (
             <div className="mt-3 space-y-3">
-              <p className="text-xs leading-relaxed text-grape-200">
+              <p className="text-xs leading-relaxed text-brand-200">
                 Completed by {log.completedBy} · {new Date(log.completedAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}
               </p>
               {log.photoUrl ? <img src={log.photoUrl} alt={`Completion proof for ${item.title}`} className="max-h-72 w-full rounded-xl object-contain bg-ink-900" /> : <p className="text-sm text-ink-300">No photo recorded.</p>}
@@ -594,18 +594,18 @@ function AssignedTask({ item, log, token, date, onRefresh }: AssignedTaskProps) 
                   if (selected) void upload(selected);
                   else { setFile(null); setPhotoUrl(''); setUploadError(''); }
                 }}
-                className="block w-full min-w-0 rounded-xl border border-white/15 bg-ink-900 p-2 text-xs text-ink-200 file:mr-3 file:rounded-lg file:border-0 file:bg-grape-600 file:px-3 file:py-2 file:font-semibold file:text-white disabled:opacity-50"
+                className="block w-full min-w-0 rounded-xl border border-white/15 bg-ink-900 p-2 text-xs text-ink-200 file:mr-3 file:rounded-lg file:border-0 file:bg-brand-600 file:px-3 file:py-2 file:font-semibold file:text-white disabled:opacity-50"
               />
-              {uploading && <p role="status" className="flex items-center gap-2 text-xs text-grape-200"><Loader2 className="h-4 w-4 animate-spin" />Compressing and attaching photo…</p>}
+              {uploading && <p role="status" className="flex items-center gap-2 text-xs text-brand-200"><Loader2 className="h-4 w-4 animate-spin" />Compressing and attaching photo…</p>}
               {uploadError && <div role="alert" className="rounded-xl bg-coral-500/10 p-3 text-sm text-coral-200"><p>{uploadError}</p>{file && <button type="button" disabled={busy} onClick={() => void upload(file)} className="mt-2 font-bold underline">Retry photo upload</button>}</div>}
-              {photoUrl && <figure><img src={photoUrl} alt={`Attached proof for ${item.title}`} className="max-h-72 w-full rounded-xl object-contain bg-ink-900" /><figcaption className="mt-2 text-xs text-grape-200">Photo attached</figcaption></figure>}
+              {photoUrl && <figure><img src={photoUrl} alt={`Attached proof for ${item.title}`} className="max-h-72 w-full rounded-xl object-contain bg-ink-900" /><figcaption className="mt-2 text-xs text-brand-200">Photo attached</figcaption></figure>}
               <label htmlFor={`${panelId}-notes`} className="block text-sm font-semibold">Notes <span className="text-xs font-normal text-ink-300">(optional)</span></label>
-              <textarea id={`${panelId}-notes`} rows={3} value={notes} disabled={busy || submitted} onChange={(event) => setNotes(event.target.value)} placeholder="Anything your manager should know?" className="block w-full resize-y rounded-xl border border-white/15 bg-ink-900 p-3 text-sm text-white placeholder:text-ink-400 focus:border-grape-300 focus:outline-none disabled:opacity-50" />
+              <textarea id={`${panelId}-notes`} rows={3} value={notes} disabled={busy || submitted} onChange={(event) => setNotes(event.target.value)} placeholder="Anything your manager should know?" className="block w-full resize-y rounded-xl border border-white/15 bg-ink-900 p-3 text-sm text-white placeholder:text-ink-400 focus:border-brand-300 focus:outline-none disabled:opacity-50" />
               {saveError && <p role="alert" className="rounded-xl bg-coral-500/10 p-3 text-sm text-coral-200">{saveError}</p>}
               {submitted ? (
-                <button type="button" disabled={busy} onClick={() => void refresh()} className="w-full rounded-xl bg-grape-600 px-4 py-3 text-sm font-bold disabled:opacity-50">{saving ? 'Loading details…' : 'Refresh completion details'}</button>
+                <button type="button" disabled={busy} onClick={() => void refresh()} className="w-full rounded-xl bg-brand-600 px-4 py-3 text-sm font-bold disabled:opacity-50">{saving ? 'Loading details…' : 'Refresh completion details'}</button>
               ) : (
-                <button type="submit" disabled={!photoUrl || busy} className="flex w-full items-center justify-center gap-2 rounded-xl bg-grape-600 px-4 py-3 text-sm font-bold transition hover:bg-grape-500 disabled:cursor-not-allowed disabled:opacity-40">{saving && <Loader2 className="h-4 w-4 animate-spin" />}{saving ? 'Saving completion…' : 'Mark Complete'}</button>
+                <button type="submit" disabled={!photoUrl || busy} className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-3 text-sm font-bold transition hover:bg-brand-500 disabled:cursor-not-allowed disabled:opacity-40">{saving && <Loader2 className="h-4 w-4 animate-spin" />}{saving ? 'Saving completion…' : 'Mark Complete'}</button>
               )}
             </form>
           )}

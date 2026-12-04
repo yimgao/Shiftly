@@ -13,6 +13,7 @@ import {
   Menu,
 } from 'lucide-react';
 import { useAuth } from '@/lib/useAuth';
+import { useStore } from '@/lib/useStore';
 import { useQuickStartSteps } from '@/lib/quickStart';
 import { SearchProvider } from '@/lib/search';
 import { useSearch } from '@/lib/useSearch';
@@ -22,6 +23,7 @@ const navItems = [
   { to: '/app/schedule', label: 'Schedule', icon: CalendarDays },
   { to: '/app/checklists', label: 'Checklists', icon: ListChecks },
   { to: '/app/team', label: 'Team', icon: Users },
+  { to: '/app/settings', label: 'Store access', icon: Users },
 ];
 
 function SearchBar() {
@@ -36,7 +38,7 @@ function SearchBar() {
         onChange={(e) => setQuery(e.target.value)}
         placeholder="Search employees, shifts…"
         aria-label="Search employees"
-        className="w-full rounded-full border border-ink-100 bg-[#F7F8FA] py-2 pl-10 pr-9 text-sm outline-none transition focus:border-grape-400 focus:bg-white focus:ring-2 focus:ring-grape-500/15"
+        className="w-full rounded-full border border-ink-100 bg-[#F7F8FA] py-2 pl-10 pr-9 text-sm outline-none transition focus:border-brand-400 focus:bg-white focus:ring-2 focus:ring-brand-500/15"
       />
       {query && (
         <button
@@ -61,7 +63,8 @@ function AccountFooter() {
     : demoMode
       ? 'DM'
       : 'GU';
-  const storeName = 'Rosedale Café';
+  const { role } = useStore();
+  const storeName = demoMode ? 'Demo store' : role === 'manager' ? 'Shared store · Manager' : 'Your store · Owner';
 
   const handleSignOut = async () => {
     await signOut();
@@ -78,7 +81,7 @@ function AccountFooter() {
           <p className="truncate text-xs font-semibold text-white" title={label}>
             {label}
           </p>
-          <p className="truncate text-[11px] text-grape-200">{storeName}</p>
+          <p className="truncate text-[11px] text-brand-200">{storeName}</p>
         </div>
       </div>
       <button
@@ -95,6 +98,7 @@ function AccountFooter() {
 
 function Shell() {
   const { remaining, refresh } = useQuickStartSteps();
+  const { role } = useStore();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const { pathname } = useLocation();
 
@@ -125,7 +129,7 @@ function Shell() {
 
       <aside
         id="app-sidebar"
-        className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col bg-grape-900 text-white transition-transform duration-200 lg:z-40 lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col bg-brand-900 text-white transition-transform duration-200 lg:z-40 lg:translate-x-0 ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -138,14 +142,14 @@ function Shell() {
             type="button"
             onClick={() => setSidebarOpen(false)}
             aria-label="Close navigation menu"
-            className="ml-auto rounded-lg p-1.5 text-grape-200 transition hover:bg-white/10 hover:text-white lg:hidden"
+            className="ml-auto rounded-lg p-1.5 text-brand-200 transition hover:bg-white/10 hover:text-white lg:hidden"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
         <nav className="mt-4 flex-1 space-y-1 px-3">
-          {navItems.map((item) => (
+          {navItems.filter((item) => item.to !== '/app/settings' || role === 'owner').map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
@@ -154,7 +158,7 @@ function Shell() {
                 `flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors ${
                   isActive
                     ? 'bg-white/15 text-white'
-                    : 'text-grape-100 hover:bg-white/5 hover:text-white'
+                    : 'text-brand-100 hover:bg-white/5 hover:text-white'
                 }`
               }
             >

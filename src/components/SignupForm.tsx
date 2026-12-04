@@ -218,7 +218,7 @@ export default function SignupForm() {
                 <button
                   type="button"
                   onClick={() => navigate('/app/schedule')}
-                  className="w-full rounded-full border border-ink-200 py-2.5 text-sm font-semibold text-ink-700 transition hover:border-grape-400 hover:text-grape-700"
+                  className="w-full rounded-full border border-ink-200 py-2.5 text-sm font-semibold text-ink-700 transition hover:border-brand-400 hover:text-brand-700"
                 >
                   Or try the Demo Login
                 </button>

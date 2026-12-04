@@ -1,0 +1,88 @@
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { Copy, Users } from 'lucide-react';
+import { useAuth } from '@/lib/useAuth';
+import { useStore } from '@/lib/useStore';
+import { getSupabase } from '@/lib/supabase';
+
+type Member = { user_id: string; email: string; role: 'owner' | 'manager' };
+type Invitation = { token: string; email: string; expires_at: string };
+const button = 'rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-700 disabled:opacity-50';
+
+export default function StoreSettings() {
+  const { demoMode } = useAuth();
+  const { ownerUserId, role, loading: storeLoading, error: storeError } = useStore();
+  const [members, setMembers] = useState<Member[]>([]);
+  const [email, setEmail] = useState('');
+  const [invitation, setInvitation] = useState<Invitation | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [message, setMessage] = useState('');
+  const [removeId, setRemoveId] = useState<string | null>(null);
+  const loadMembers = useCallback(async () => {
+    if (demoMode) {
+      setMembers([{ user_id: 'demo', email: 'Demo owner', role: 'owner' }]);
+      return [];
+    }
+    if (!ownerUserId || role !== 'owner') throw new Error('Only store owners can manage access.');
+    const client = getSupabase();
+    if (!client) throw new Error('Store connection is unavailable.');
+    const result = await client.rpc('list_store_members');
+    if (result.error) throw new Error(result.error.message);
+    if (!Array.isArray(result.data)) throw new Error('Could not read store members.');
+    const rows = result.data as Member[];
+    setMembers(rows);
+    return rows;
+  }, [demoMode, ownerUserId, role]);
+  useEffect(() => {
+    if (role !== 'owner') { setLoading(false); return; }
+    setLoading(true);
+    void loadMembers().catch((err: Error) => setError(err.message)).finally(() => setLoading(false));
+  }, [loadMembers, role]);
+  const createInvitation = async (event: FormEvent) => {
+    event.preventDefault();
+    if (demoMode || busy || loading || storeLoading || storeError || !ownerUserId || role !== 'owner') return;
+    setBusy(true); setError(null); setMessage(''); setInvitation(null);
+    try {
+      const client = getSupabase();
+      if (!client) throw new Error('Store connection is unavailable.');
+      const result = await client.rpc('create_store_invitation', { p_email: email.trim() });
+      if (result.error) throw new Error(result.error.message);
+      const row = Array.isArray(result.data) ? result.data[0] : result.data;
+      if (!row?.token || !row.email || !row.expires_at) throw new Error('The invitation response was incomplete. Please retry.');
+      setInvitation(row as Invitation);
+      setMessage('Invitation created. Copy the link and send it privately to the invited email. No email has been sent.');
+    } catch (err) { setError(err instanceof Error ? err.message : 'Could not create invitation.'); }
+    finally { setBusy(false); }
+  };
+  const remove = async (userId: string) => {
+    if (demoMode || busy || !ownerUserId || role !== 'owner' || userId === ownerUserId) return;
+    setBusy(true); setError(null); setMessage('');
+    try {
+      const client = getSupabase();
+      if (!client) throw new Error('Store connection is unavailable.');
+      const result = await client.rpc('remove_store_member', { p_user_id: userId });
+      if (result.error) throw new Error(result.error.message);
+      const remaining = await loadMembers();
+      if (remaining.some((member) => member.user_id === userId)) throw new Error('Removal could not be verified. Refresh members before trying again.');
+      setRemoveId(null); setMessage('Manager access removed.');
+    } catch (err) { setError(err instanceof Error ? err.message : 'Could not remove manager.'); }
+    finally { setBusy(false); }
+  };
+  if (role !== 'owner') return <section className="rounded-2xl border border-ink-100 bg-white p-6 shadow-card"><h1 className="font-display text-2xl font-bold">Store access</h1><p className="mt-3 text-sm text-ink-600">Only the store owner can invite or remove managers. Ask your owner to manage access.</p></section>;
+  const invitationUrl = invitation ? `${window.location.origin}/join?token=${encodeURIComponent(invitation.token)}` : '';
+  return <div className="mx-auto max-w-3xl space-y-6">
+    <header><h1 className="font-display text-2xl font-bold text-ink-900">Store access</h1><p className="mt-2 text-sm text-ink-500">Separate accounts. One shared team, schedule, and set of checklists.</p></header>
+    {demoMode && <p className="rounded-xl bg-brand-50 p-4 text-sm text-brand-700">Demo preview only. Sign in to invite real managers. No invitations or membership changes are made in Demo Mode.</p>}
+    {(error || storeError) && <p role="alert" className="rounded-xl bg-coral-50 p-4 text-sm text-coral-700">{error || storeError}</p>}
+    {message && <p role="status" className="rounded-xl bg-brand-50 p-4 text-sm text-brand-700">{message}</p>}
+    <section className="rounded-2xl border border-ink-100 bg-white p-6 shadow-card">
+      <h2 className="font-display text-lg font-bold">Invite a manager</h2><p className="mt-2 text-sm text-ink-500">Managers can edit shared store data, but cannot manage account access. Invitations are tied to the recipient’s email.</p>
+      <form onSubmit={(event) => void createInvitation(event)} className="mt-5 space-y-3"><label htmlFor="manager-email" className="block text-sm font-semibold">Manager email</label><div className="flex flex-col gap-3 sm:flex-row"><input id="manager-email" type="email" required autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="manager@example.com" disabled={demoMode || busy} className="min-w-0 flex-1 rounded-xl border border-ink-200 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15"/><button disabled={demoMode || busy || loading || storeLoading || !!storeError} className={button}>{busy ? 'Working…' : 'Create invitation'}</button></div></form>
+      {invitation && <div className="mt-5 rounded-xl bg-ink-50 p-4"><p className="break-words text-sm">For {invitation.email} · expires {new Date(invitation.expires_at).toLocaleString()}</p><label htmlFor="invitation-url" className="mt-3 block text-xs font-semibold">Private invitation link</label><input id="invitation-url" readOnly value={invitationUrl} onFocus={(event) => event.target.select()} className="mt-1 w-full min-w-0 rounded-lg border border-ink-200 bg-white p-2 text-sm"/><button type="button" onClick={() => void (navigator.clipboard ? navigator.clipboard.writeText(invitationUrl) : Promise.reject(new Error('Clipboard unavailable'))).then(() => setMessage('Invitation link copied.')).catch(() => setMessage('Select the invitation link above and copy it manually.'))} className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-brand-700"><Copy className="h-4 w-4"/>Copy link</button></div>}
+    </section>
+    <section className="rounded-2xl border border-ink-100 bg-white p-6 shadow-card"><div className="flex items-center gap-2"><Users className="h-5 w-5 text-brand-600"/><h2 className="font-display text-lg font-bold">Store members</h2><button disabled={busy || loading} className="ml-auto text-sm text-brand-700" onClick={() => { setError(null); setLoading(true); void loadMembers().catch((err: Error) => setError(err.message)).finally(() => setLoading(false)); }}>Refresh</button></div>
+      {loading ? <p className="mt-4 text-sm" role="status">Loading members…</p> : <ul className="mt-4 divide-y divide-ink-100">{members.map((member) => <li key={member.user_id} className="flex flex-wrap items-center gap-3 py-4"><div className="min-w-0 flex-1"><p className="break-words text-sm font-semibold">{member.email}</p><p className="text-xs capitalize text-ink-500">{member.role}</p></div>{member.role === 'manager' && (removeId === member.user_id ? <div className="flex flex-wrap items-center gap-3"><span className="text-xs text-ink-600">Remove access?</span><button disabled={busy} onClick={() => void remove(member.user_id)} className="text-sm font-semibold text-coral-700">Confirm removal</button><button disabled={busy} onClick={() => setRemoveId(null)} className="text-sm text-ink-500">Cancel</button></div> : <button disabled={demoMode || busy} onClick={() => setRemoveId(member.user_id)} className="text-sm font-semibold text-coral-700">Remove</button>)}</li>)}</ul>}
+    </section>
+  </div>;
+}

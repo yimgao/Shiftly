@@ -3,9 +3,10 @@ import { CalendarDays, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Git
 import { useDashboard, dateKey, todayKey, formatDateLong, formatClock, type Checklist, type ChecklistItem, type ChecklistSection, type Employee } from '@/lib/dashboard';
 import { activeItems, activeSections, assignChecklist, childrenOf, eligibleStaff, isSectionSplit, sectionItems, topLevelSections } from '@/lib/checklists';
 import { getSupabase } from '@/lib/supabase';
+import { useStore } from '@/lib/useStore';
 
-const field = 'mt-1.5 w-full rounded-xl border border-ink-200 bg-white px-3.5 py-2.5 text-sm text-ink-900 outline-none focus:border-grape-500 focus:ring-2 focus:ring-grape-500/20';
-const primary = 'inline-flex items-center justify-center gap-2 rounded-full bg-grape-900 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-grape-800 disabled:cursor-not-allowed disabled:opacity-50';
+const field = 'mt-1.5 w-full rounded-xl border border-ink-200 bg-white px-3.5 py-2.5 text-sm text-ink-900 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20';
+const primary = 'inline-flex items-center justify-center gap-2 rounded-full bg-brand-900 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-brand-800 disabled:cursor-not-allowed disabled:opacity-50';
 const secondary = 'inline-flex items-center justify-center gap-2 rounded-full border border-ink-200 bg-white px-4 py-2.5 text-sm font-semibold text-ink-700 hover:bg-ink-50 disabled:cursor-not-allowed disabled:opacity-50';
 
 type TaskFields = { id: string; label: string; description: string; standard: string };
@@ -58,6 +59,7 @@ function TaskInputs({ value, onChange, prefix }: { value: TaskFields; onChange: 
 
 export default function Checklists() {
   const { data, update, mode, loading, error, refresh, flush } = useDashboard();
+  const { ownerUserId, loading: storeLoading, error: storeError } = useStore();
   const [openId, setOpenId] = useState<string | null>(null);
   const initialized = useRef(false);
   const [selectedDate, setSelectedDate] = useState(todayKey());
@@ -295,6 +297,7 @@ export default function Checklists() {
     if (hasAssignments && !window.confirm(`Shuffle assignments for ${list.title} on ${formatDateLong(selected)}? Existing manual assignments may change. Completion records and photos are preserved.`)) return;
     void run(async () => {
       await flush();
+      if (storeLoading || storeError || !ownerUserId || loading || error) throw new Error('Store data is not ready. Reload before making changes.');
       if (mode === 'supabase') {
         const client = getSupabase();
         if (!client) throw new Error('The server connection is unavailable.');
@@ -319,7 +322,7 @@ export default function Checklists() {
           ? <p className="flex items-start gap-1.5 text-xs font-semibold text-brand-700"><CheckCircle2 className="h-4 w-4 shrink-0" /><span>Completed by {item.completedBy?.[selectedDate] || 'staff'}{item.completedAt?.[selectedDate] && ` · ${formatClock(item.completedAt[selectedDate])}`}</span></p>
           : <p className="text-xs font-semibold text-ink-500">Awaiting completion</p>}
         {item.notes?.[selectedDate] && <p className="mt-2 whitespace-pre-wrap break-words text-sm text-ink-600"><span className="font-semibold">Notes: </span>{item.notes[selectedDate]}</p>}
-        {photoUrl && <button type="button" onClick={() => setPhoto({ url: photoUrl, label: item.label })} className="mt-2 overflow-hidden rounded-xl border border-ink-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-grape-600" aria-label={`View completion photo for ${item.label}`}><img src={photoUrl} alt={`Completion of ${item.label}`} className="h-20 w-28 object-cover" loading="lazy" /></button>}
+        {photoUrl && <button type="button" onClick={() => setPhoto({ url: photoUrl, label: item.label })} className="mt-2 overflow-hidden rounded-xl border border-ink-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-600" aria-label={`View completion photo for ${item.label}`}><img src={photoUrl} alt={`Completion of ${item.label}`} className="h-20 w-28 object-cover" loading="lazy" /></button>}
       </div>
     </>;
   };
@@ -343,15 +346,15 @@ export default function Checklists() {
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="break-words text-sm font-bold text-ink-900">{section.name}</h3>
-            {section.splitAtStaff !== null && <span className="inline-flex items-center gap-1 rounded-full bg-grape-50 px-2.5 py-1 text-xs font-semibold text-grape-700"><GitBranch className="h-3 w-3" />Split at {section.splitAtStaff}+ staff</span>}
+            {section.splitAtStaff !== null && <span className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-700"><GitBranch className="h-3 w-3" />Split at {section.splitAtStaff}+ staff</span>}
             <span className="rounded-full bg-white px-2.5 py-1 text-xs font-bold text-ink-500 ring-1 ring-ink-100">{done}/{visibleTasks.length} complete</span>
           </div>
           <div className="mt-2 h-2 max-w-xs overflow-hidden rounded-full bg-ink-100">
-            <div className={`h-full rounded-full ${percent === 100 && visibleTasks.length > 0 ? 'bg-brand-500' : 'bg-grape-500'}`} style={{ width: `${percent}%` }} />
+            <div className={`h-full rounded-full ${percent === 100 && visibleTasks.length > 0 ? 'bg-brand-500' : 'bg-brand-500'}`} style={{ width: `${percent}%` }} />
           </div>
         </div>
         <div className="flex shrink-0">
-          <button disabled={busy} onClick={() => editSection(list, section)} aria-label={`Edit ${section.name}`} className="rounded-lg p-2 text-ink-500 hover:bg-grape-50 hover:text-grape-700"><Pencil className="h-4 w-4" /></button>
+          <button disabled={busy} onClick={() => editSection(list, section)} aria-label={`Edit ${section.name}`} className="rounded-lg p-2 text-ink-500 hover:bg-brand-50 hover:text-brand-700"><Pencil className="h-4 w-4" /></button>
           <button disabled={busy} onClick={() => removeSection(list, section)} aria-label={`Delete ${section.name}`} className="rounded-lg p-2 text-ink-500 hover:bg-coral-50 hover:text-coral-700"><Trash2 className="h-4 w-4" /></button>
         </div>
       </div>
@@ -376,7 +379,7 @@ export default function Checklists() {
         <button disabled={busy} onClick={() => editTask(list, section)} className={secondary}><Plus className="h-4 w-4" />Add Task</button>
       </div>
 
-      {split && <p className="mt-3 rounded-xl bg-grape-50 px-3 py-2 text-xs text-grape-700">Split into {kids.map((child) => child.name).join(' / ')} for {staff.length} staff. Parent tasks are paused while split.</p>}
+      {split && <p className="mt-3 rounded-xl bg-brand-50 px-3 py-2 text-xs text-brand-700">Split into {kids.map((child) => child.name).join(' / ')} for {staff.length} staff. Parent tasks are paused while split.</p>}
 
       {!ownTasks.length && <p className="mt-3 text-sm text-ink-500">No tasks in this section yet.</p>}
       <ul className="mt-3 space-y-3">
@@ -384,7 +387,7 @@ export default function Checklists() {
           <div className="flex items-start justify-between gap-2">
             <h4 className="min-w-0 break-words text-sm font-bold text-ink-900">{item.label}</h4>
             <div className="flex shrink-0">
-              <button disabled={busy} onClick={() => editTask(list, section, item)} aria-label={`Edit ${item.label}`} className="rounded-lg p-2 text-ink-500 hover:bg-grape-50 hover:text-grape-700"><Pencil className="h-4 w-4" /></button>
+              <button disabled={busy} onClick={() => editTask(list, section, item)} aria-label={`Edit ${item.label}`} className="rounded-lg p-2 text-ink-500 hover:bg-brand-50 hover:text-brand-700"><Pencil className="h-4 w-4" /></button>
               <button disabled={busy} onClick={() => removeTask(list, item)} aria-label={`Delete ${item.label}`} className="rounded-lg p-2 text-ink-500 hover:bg-coral-50 hover:text-coral-700"><Trash2 className="h-4 w-4" /></button>
             </div>
           </div>
@@ -404,7 +407,7 @@ export default function Checklists() {
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex items-center rounded-full border border-ink-100 bg-white shadow-card">
           <button disabled={busy} onClick={() => shiftDay(-1)} className="rounded-l-full p-2.5 text-ink-500 hover:bg-ink-50" aria-label="Previous day"><ChevronLeft className="h-4 w-4" /></button>
-          <label className="relative flex cursor-pointer items-center gap-2 px-2 py-2 text-sm font-semibold text-ink-700"><CalendarDays className="h-4 w-4 text-grape-600" /><span>{selectedDate === todayKey() ? 'Today' : formatDateLong(selected)}</span><input type="date" disabled={busy} value={selectedDate} onChange={(event) => event.target.value && setSelectedDate(event.target.value)} className="absolute inset-0 cursor-pointer opacity-0" aria-label="Checklist date" /></label>
+          <label className="relative flex cursor-pointer items-center gap-2 px-2 py-2 text-sm font-semibold text-ink-700"><CalendarDays className="h-4 w-4 text-brand-600" /><span>{selectedDate === todayKey() ? 'Today' : formatDateLong(selected)}</span><input type="date" disabled={busy} value={selectedDate} onChange={(event) => event.target.value && setSelectedDate(event.target.value)} className="absolute inset-0 cursor-pointer opacity-0" aria-label="Checklist date" /></label>
           <button disabled={busy} onClick={() => shiftDay(1)} className="rounded-r-full p-2.5 text-ink-500 hover:bg-ink-50" aria-label="Next day"><ChevronRight className="h-4 w-4" /></button>
         </div>
         {selectedDate !== todayKey() && <button disabled={busy} onClick={() => setSelectedDate(todayKey())} className={secondary}>Today</button>}
@@ -426,10 +429,10 @@ export default function Checklists() {
         const hasAssignments = data.checklistAssignments.some((entry) => entry.assignedDate === selectedDate && list.sections.some((section) => section.id === entry.sectionId));
         const topSections = topLevelSections(list.sections);
         const canAssign = staff.length > 0 && active.length > 0 && !hasCompletions;
-        return <section key={list.id} className={`overflow-hidden rounded-2xl border bg-white shadow-card ${isOpen ? 'border-grape-300' : 'border-ink-100'}`}>
+        return <section key={list.id} className={`overflow-hidden rounded-2xl border bg-white shadow-card ${isOpen ? 'border-brand-300' : 'border-ink-100'}`}>
           <button onClick={() => setOpenId(isOpen ? null : list.id)} aria-expanded={isOpen} aria-controls={`list-${list.id}`} className="flex w-full items-center gap-4 p-5 text-left sm:px-6">
-            <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${list.title === 'Opening' ? 'bg-amber2-100 text-ink-700' : 'bg-grape-50 text-grape-700'}`}>{list.title === 'Opening' ? <Sunrise className="h-5 w-5" /> : <Moon className="h-5 w-5" />}</span>
-            <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-3"><h2 className="font-display text-lg font-bold text-ink-900">{list.title}</h2><span className="rounded-full bg-ink-50 px-3 py-0.5 text-xs font-bold text-ink-500">{done}/{visible.length} complete</span></div><p className="mt-1 text-xs text-ink-500">{staff.length} eligible staff · {active.length} active section{active.length === 1 ? '' : 's'}</p><div className="mt-2 h-2 max-w-xs overflow-hidden rounded-full bg-ink-100"><div className={`h-full rounded-full ${percent === 100 && visible.length > 0 ? 'bg-brand-500' : 'bg-grape-500'}`} style={{ width: `${percent}%` }} /></div></div>
+            <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${list.title === 'Opening' ? 'bg-amber2-100 text-ink-700' : 'bg-brand-50 text-brand-700'}`}>{list.title === 'Opening' ? <Sunrise className="h-5 w-5" /> : <Moon className="h-5 w-5" />}</span>
+            <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-3"><h2 className="font-display text-lg font-bold text-ink-900">{list.title}</h2><span className="rounded-full bg-ink-50 px-3 py-0.5 text-xs font-bold text-ink-500">{done}/{visible.length} complete</span></div><p className="mt-1 text-xs text-ink-500">{staff.length} eligible staff · {active.length} active section{active.length === 1 ? '' : 's'}</p><div className="mt-2 h-2 max-w-xs overflow-hidden rounded-full bg-ink-100"><div className={`h-full rounded-full ${percent === 100 && visible.length > 0 ? 'bg-brand-500' : 'bg-brand-500'}`} style={{ width: `${percent}%` }} /></div></div>
             <ChevronDown className={`h-5 w-5 shrink-0 text-ink-400 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
           </button>
           {isOpen && <div id={`list-${list.id}`} className="border-t border-ink-100 p-4 sm:p-6">
@@ -448,14 +451,14 @@ export default function Checklists() {
           <label className="block text-sm font-semibold text-ink-800" htmlFor="section-name">Section name
             <input id="section-name" required maxLength={120} value={sectionDraft.name} onChange={(event) => setSectionDraft({ ...sectionDraft, name: event.target.value })} className={field} placeholder="e.g. Section A" />
           </label>
-          {!sectionDraft.parentSectionId && <div className="rounded-2xl border border-grape-100 bg-grape-50 p-4">
+          {!sectionDraft.parentSectionId && <div className="rounded-2xl border border-brand-100 bg-brand-50 p-4">
             <label className="flex items-center gap-3 text-sm font-semibold text-ink-900"><input type="checkbox" checked={sectionDraft.split} onChange={(event) => {
               const checked = event.target.checked;
               const base = sectionDraft.name.trim() || 'Section A';
               const children = [...sectionDraft.children];
               while (checked && children.length < 2) children.push(blankChild(`${base}${children.length + 1}`));
               setSectionDraft({ ...sectionDraft, split: checked, children });
-            }} className="h-4 w-4 accent-grape-700" />Split when staff ≥ N</label>
+            }} className="h-4 w-4 accent-brand-700" />Split when staff ≥ N</label>
             <p className="mt-2 text-xs text-ink-600">Below the threshold, staff complete the parent section. At or above it, they complete the child sections instead.</p>
             {sectionDraft.split && <>
               <label className="mt-3 block text-sm font-semibold text-ink-800" htmlFor="split-threshold">Minimum eligible staff (N)<input id="split-threshold" type="number" min={2} step={1} placeholder="4" value={sectionDraft.threshold} onChange={(event) => setSectionDraft({ ...sectionDraft, threshold: event.target.value })} className={field} /></label>

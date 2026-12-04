@@ -1,0 +1,38 @@
+#!/usr/bin/env python3
+"""All real migrations + shared-store assertions on disposable PostgreSQL 16."""
+from pathlib import Path
+import re
+import subprocess
+import time
+import uuid
+ROOT = Path(__file__).resolve().parents[2]
+NAME = 'shiftly-stores-' + uuid.uuid4().hex[:10]
+def run(args, **kw):
+    return subprocess.run(args, check=True, text=True, capture_output=True, **kw)
+try:
+    run(['docker','run','--rm','-d','--name',NAME,'-e','POSTGRES_PASSWORD=disposable-test','postgres:16'])
+    for _ in range(60):
+        if subprocess.run(['docker','exec',NAME,'pg_isready','-U','postgres'],capture_output=True).returncode == 0:
+            break
+        time.sleep(.5)
+    else:
+        raise RuntimeError('Postgres startup failed')
+    def sql(text):
+        return run(['docker','exec','-i',NAME,'psql','-X','-q','-U','postgres','-v','ON_ERROR_STOP=1'],input=text)
+    sql((ROOT/'supabase/tests/checklist_shims.sql').read_text())
+    sql('CREATE TABLE auth.users(id uuid PRIMARY KEY,email text,email_confirmed_at timestamptz);')
+    for path in sorted((ROOT/'supabase/migrations').glob('*.sql')):
+        sql(path.read_text())
+        print('Applied:',path.name)
+    text=(ROOT/'supabase/tests/shared_stores.sql').read_text()
+    result=sql(text)
+    markers=[s for s in result.stderr.splitlines() if 'PASS:' in s]
+    expected=len(re.findall(r'SELECT pg_temp\.(?:ok|rejects)\(',text))
+    print('\n'.join(markers))
+    assert len(markers)==expected,(len(markers),expected)
+    assert 'ALL SHARED STORE ASSERTIONS PASSED' in result.stdout
+    print(f'PASS: {len(markers)}/{expected} assertions; PostgreSQL 16; exit 0')
+except subprocess.CalledProcessError as e:
+    print(e.stdout or ''); print(e.stderr or ''); raise
+finally:
+    subprocess.run(['docker','rm','-f',NAME],capture_output=True)

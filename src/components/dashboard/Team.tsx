@@ -4,6 +4,7 @@ import { useDashboard, AVATAR_COLORS, makeAccessToken, type Employee } from '@/l
 import { useSearch } from '@/lib/useSearch';
 import { matchesEmployee } from '@/lib/searchUtils';
 import { useAuth } from '@/lib/useAuth';
+import { useStore } from '@/lib/useStore';
 import { markStaffLinkShared, staffLinkScope } from '@/lib/quickStart';
 
 type Draft = { id: string | null; name: string; role: string; color: string };
@@ -11,10 +12,11 @@ type Draft = { id: string | null; name: string; role: string; color: string };
 const emptyDraft: Draft = { id: null, name: '', role: '', color: AVATAR_COLORS[0] };
 
 export default function Team() {
-  const { data, update, uid } = useDashboard();
-  const { user, demoMode } = useAuth();
+  const { data, update, uid, loading: dataLoading, error: dataError } = useDashboard();
+  const { demoMode } = useAuth();
+  const { ownerUserId } = useStore();
   const { query, isEmpty } = useSearch();
-  const shareScope = staffLinkScope(user?.id ?? null, demoMode);
+  const shareScope = staffLinkScope(ownerUserId, demoMode);
   const [showModal, setShowModal] = useState(false);
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const [error, setError] = useState('');
@@ -108,6 +110,8 @@ export default function Team() {
     markStaffLinkShared(shareScope);
   };
 
+  if (dataLoading || dataError) return <section className="rounded-2xl border border-ink-100 bg-white p-6 shadow-card"><p role={dataError ? 'alert' : 'status'} className="text-sm text-ink-700">{dataError || 'Loading store data…'}</p>{dataError && <button onClick={() => window.location.reload()} className="mt-4 rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white">Reload store data</button>}</section>;
+
   return (
     <div className="mx-auto max-w-4xl">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -121,7 +125,7 @@ export default function Team() {
         </div>
         <button
           onClick={openAdd}
-          className="flex items-center gap-2 rounded-full bg-grape-900 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-grape-800 active:scale-95"
+          className="flex items-center gap-2 rounded-full bg-brand-900 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-brand-800 active:scale-95"
         >
           <Plus className="h-4 w-4" /> Add employee
         </button>
@@ -132,8 +136,8 @@ export default function Team() {
           <div className="flex flex-col items-center py-16 text-center">
             {isEmpty ? (
               <>
-                <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-grape-50">
-                  <Users className="h-7 w-7 text-grape-500" />
+                <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-50">
+                  <Users className="h-7 w-7 text-brand-500" />
                 </span>
                 <p className="mt-4 font-display font-bold text-ink-900">No team members yet</p>
                 <p className="mt-1 text-sm text-ink-500">
@@ -141,7 +145,7 @@ export default function Team() {
                 </p>
                 <button
                   onClick={openAdd}
-                  className="mt-5 rounded-full bg-grape-900 px-5 py-2.5 text-sm font-bold text-white"
+                  className="mt-5 rounded-full bg-brand-900 px-5 py-2.5 text-sm font-bold text-white"
                 >
                   Add employee
                 </button>
@@ -186,7 +190,7 @@ export default function Team() {
                     className={`flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-bold transition ${
                       copiedId === emp.id
                         ? 'bg-brand-50 text-brand-600'
-                        : 'text-ink-400 hover:bg-grape-50 hover:text-grape-600'
+                        : 'text-ink-400 hover:bg-brand-50 hover:text-brand-600'
                     }`}
                     aria-label={`Copy staff link for ${emp.name}`}
                     title={`Copy staff link for ${emp.name}`}
@@ -206,7 +210,7 @@ export default function Team() {
                   </button>
                   <button
                     onClick={() => openEdit(emp.id)}
-                    className="rounded-lg p-2 text-ink-400 transition hover:bg-grape-50 hover:text-grape-600"
+                    className="rounded-lg p-2 text-ink-400 transition hover:bg-brand-50 hover:text-brand-600"
                     aria-label={`Edit ${emp.name}`}
                   >
                     <Pencil className="h-4 w-4" />
@@ -271,7 +275,7 @@ export default function Team() {
                   value={draft.name}
                   onChange={(e) => setDraft((p) => ({ ...p, name: e.target.value }))}
                   placeholder="Ava Martinez"
-                  className="w-full rounded-xl border border-ink-200 px-3.5 py-2.5 text-sm outline-none transition focus:border-grape-500 focus:ring-2 focus:ring-grape-500/20"
+                  className="w-full rounded-xl border border-ink-200 px-3.5 py-2.5 text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
                 />
               </div>
               <div>
@@ -284,7 +288,7 @@ export default function Team() {
                   value={draft.role}
                   onChange={(e) => setDraft((p) => ({ ...p, role: e.target.value }))}
                   placeholder="Barista"
-                  className="w-full rounded-xl border border-ink-200 px-3.5 py-2.5 text-sm outline-none transition focus:border-grape-500 focus:ring-2 focus:ring-grape-500/20"
+                  className="w-full rounded-xl border border-ink-200 px-3.5 py-2.5 text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
                 />
               </div>
               <div>
@@ -297,7 +301,7 @@ export default function Team() {
                       aria-label={`Pick color ${c}`}
                       className={`h-8 w-8 rounded-full transition ${c} ${
                         draft.color === c
-                          ? 'ring-2 ring-grape-900 ring-offset-2'
+                          ? 'ring-2 ring-brand-900 ring-offset-2'
                           : 'opacity-60 hover:opacity-100'
                       }`}
                     />
@@ -320,7 +324,7 @@ export default function Team() {
               </button>
               <button
                 onClick={save}
-                className="rounded-full bg-grape-900 px-6 py-2.5 text-sm font-bold text-white transition hover:bg-grape-800 active:scale-95"
+                className="rounded-full bg-brand-900 px-6 py-2.5 text-sm font-bold text-white transition hover:bg-brand-800 active:scale-95"
               >
                 {draft.id ? 'Save changes' : 'Add employee'}
               </button>

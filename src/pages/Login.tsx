@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -10,7 +10,7 @@ import {
   UserPlus,
 } from 'lucide-react';
 import { useAuth } from '@/lib/useAuth';
-import { seedSupabaseChecklist } from '@/lib/dashboard';
+import { EMAIL_NOTICE, safeNext } from '@/lib/auth-session';
 
 type Mode = 'signin' | 'signup';
 
@@ -30,7 +30,7 @@ function friendlyAuthError(error: unknown, mode: Mode): string {
     return 'Please confirm your email address before signing in. Check your inbox for the confirmation link.';
   }
   if (code === 'user_already_exists' || code === 'email_exists' || lower.includes('already registered') || lower.includes('already been registered')) {
-    return 'That email is already registered. Try signing in instead.';
+    return EMAIL_NOTICE;
   }
   if (code === 'weak_password' || lower.includes('password should be at least') || lower.includes('password is too short')) {
     return 'Password must be at least 6 characters.';
@@ -56,9 +56,11 @@ function friendlyAuthError(error: unknown, mode: Mode): string {
 }
 
 export default function Login() {
-  const { signIn, signUp, enterDemoMode, user, supabaseReady } = useAuth();
+  const { signIn, signUp, enterDemoMode, user, supabaseReady, recoveryMode, loading, sessionError } = useAuth();
   const navigate = useNavigate();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
+  const next = safeNext(new URLSearchParams(search).get('next'));
+  const busy = useRef(false);
 
   const mode: Mode = pathname === '/signup' ? 'signup' : 'signin';
 
@@ -72,18 +74,19 @@ export default function Login() {
   // A signed-in manager goes straight to the dashboard. Demo Mode is left
   // alone so someone exploring the demo can still open Sign In / Sign Up.
   useEffect(() => {
-    if (user) navigate('/app/schedule', { replace: true });
-  }, [user, navigate]);
+    if (!loading && user) navigate(recoveryMode ? '/reset-password' : next, { replace: true });
+  }, [user, loading, recoveryMode, next, navigate]);
 
   const switchMode = (next: Mode) => {
     if (next === mode) return;
     setErrorMsg('');
     setNotice('');
-    navigate(next === 'signup' ? '/signup' : '/login');
+    navigate((next === 'signup' ? '/signup' : '/login') + search);
   };
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (busy.current || loading || recoveryMode) return;
     const cleanEmail = email.trim();
     if (!cleanEmail || !password) {
       setErrorMsg('Enter your email and password.');
@@ -103,6 +106,7 @@ export default function Login() {
       }
     }
 
+    busy.current = true;
     setSubmitting(true);
     setErrorMsg('');
     setNotice('');
@@ -110,37 +114,24 @@ export default function Login() {
     try {
       if (mode === 'signin') {
         await signIn(cleanEmail, password);
-        navigate('/app/schedule', { replace: true });
+        navigate(next, { replace: true });
         return;
       }
 
-      const result = await signUp(cleanEmail, password);
+      const result = await signUp(cleanEmail, password, next);
 
-      if (result.alreadyRegistered) {
-        setErrorMsg('That email is already registered. Try signing in instead.');
-        return;
-      }
-
-      if (result.needsEmailConfirmation) {
+      if (result.needsEmailConfirmation || result.alreadyRegistered) {
         setPassword('');
         setConfirmPassword('');
-        setNotice(`Check your email to confirm your account. We sent a confirmation link to ${cleanEmail}. After confirming, come back here and sign in.`);
+        setNotice(EMAIL_NOTICE);
         return;
       }
 
-      // Email confirmation is disabled: Supabase returned a session, so seed
-      // the starter checklist and go straight to the dashboard.
-      if (result.userId) {
-        try {
-          await seedSupabaseChecklist(result.userId);
-        } catch {
-          // The dashboard seeds again on first load; do not block navigation.
-        }
-      }
-      navigate('/app/schedule', { replace: true });
+      navigate(next, { replace: true });
     } catch (error) {
       setErrorMsg(friendlyAuthError(error, mode));
     } finally {
+      busy.current = false;
       setSubmitting(false);
     }
   };
@@ -153,7 +144,7 @@ export default function Login() {
   return (
     <div className="relative min-h-screen overflow-hidden bg-ink-950 font-sans text-white antialiased">
       <div className="pointer-events-none absolute inset-0">
-        <div className="absolute -top-32 left-1/2 h-[30rem] w-[38rem] -translate-x-1/2 rounded-full bg-grape-600/30 blur-3xl" />
+        <div className="absolute -top-32 left-1/2 h-[30rem] w-[38rem] -translate-x-1/2 rounded-full bg-brand-600/30 blur-3xl" />
         <div className="absolute -bottom-40 right-0 h-80 w-80 rounded-full bg-coral-500/20 blur-3xl" />
         <div
           className="absolute inset-0 opacity-[0.12]"
@@ -175,8 +166,8 @@ export default function Login() {
         </Link>
 
         <div className="flex flex-1 flex-col justify-center py-10">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-grape-600/20 ring-1 ring-grape-500/30">
-            <CalendarClock className="h-6 w-6 text-grape-400" />
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-600/20 ring-1 ring-brand-500/30">
+            <CalendarClock className="h-6 w-6 text-brand-400" />
           </div>
 
           <h1 className="mt-6 text-center font-display text-3xl font-bold tracking-tight">
@@ -215,7 +206,7 @@ export default function Login() {
                   onClick={() => switchMode(m)}
                   className={`rounded-full py-2 text-sm font-bold transition disabled:cursor-not-allowed disabled:opacity-60 ${
                     mode === m
-                      ? 'bg-grape-600 text-white shadow-lg shadow-grape-600/25'
+                      ? 'bg-brand-600 text-white shadow-lg shadow-brand-600/25'
                       : 'text-ink-300 hover:text-white'
                   }`}
                 >
@@ -224,7 +215,8 @@ export default function Login() {
               ))}
             </div>
 
-            <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
+            {sessionError && <p role="alert" className="mt-4 text-sm text-coral-300">{sessionError}</p>}
+            <form onSubmit={handleSubmit} className="mt-6 space-y-4">
               <div>
                 <label htmlFor="email" className="mb-1.5 block text-sm font-semibold text-ink-200">
                   Email
@@ -238,7 +230,7 @@ export default function Login() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@business.com"
-                  className="w-full rounded-xl border border-white/10 bg-ink-900/60 px-4 py-3 text-sm text-white placeholder-ink-400 outline-none transition focus:border-grape-500 focus:ring-2 focus:ring-grape-500/25"
+                  className="w-full rounded-xl border border-white/10 bg-ink-900/60 px-4 py-3 text-sm text-white placeholder-ink-400 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/25"
                 />
               </div>
 
@@ -255,7 +247,7 @@ export default function Login() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full rounded-xl border border-white/10 bg-ink-900/60 px-4 py-3 text-sm text-white placeholder-ink-400 outline-none transition focus:border-grape-500 focus:ring-2 focus:ring-grape-500/25"
+                  className="w-full rounded-xl border border-white/10 bg-ink-900/60 px-4 py-3 text-sm text-white placeholder-ink-400 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/25"
                 />
                 {mode === 'signup' && (
                   <p className="mt-1.5 text-xs text-ink-400">At least 6 characters.</p>
@@ -276,7 +268,7 @@ export default function Login() {
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full rounded-xl border border-white/10 bg-ink-900/60 px-4 py-3 text-sm text-white placeholder-ink-400 outline-none transition focus:border-grape-500 focus:ring-2 focus:ring-grape-500/25"
+                    className="w-full rounded-xl border border-white/10 bg-ink-900/60 px-4 py-3 text-sm text-white placeholder-ink-400 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/25"
                   />
                 </div>
               )}
@@ -287,16 +279,16 @@ export default function Login() {
                 </p>
               )}
               {notice && (
-                <p role="status" aria-live="polite" className="rounded-xl bg-grape-500/15 px-4 py-3 text-sm font-medium text-grape-300">
+                <p role="status" aria-live="polite" className="rounded-xl bg-brand-500/15 px-4 py-3 text-sm font-medium text-brand-300">
                   {notice}
                 </p>
               )}
 
               <button
                 type="submit"
-                disabled={submitting || !supabaseReady}
+                disabled={submitting || loading || recoveryMode || !supabaseReady}
                 title={!supabaseReady ? 'Supabase environment variables are missing.' : undefined}
-                className="flex w-full items-center justify-center gap-2 rounded-full bg-grape-600 px-6 py-3.5 text-sm font-bold text-white shadow-lg shadow-grape-600/25 transition hover:bg-grape-700 disabled:cursor-not-allowed disabled:opacity-60"
+                className="flex w-full items-center justify-center gap-2 rounded-full bg-brand-600 px-6 py-3.5 text-sm font-bold text-white shadow-lg shadow-brand-600/25 transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {submitting ? (
                   <>
@@ -318,20 +310,24 @@ export default function Login() {
                 {mode === 'signin' ? (
                   <>
                     New to Shiftly?{' '}
-                    <button type="button" disabled={submitting} onClick={() => switchMode('signup')} className="font-semibold text-grape-300 underline-offset-4 hover:underline">
+                    <button type="button" disabled={submitting} onClick={() => switchMode('signup')} className="font-semibold text-brand-300 underline-offset-4 hover:underline">
                       Create an account
                     </button>
                   </>
                 ) : (
                   <>
                     Already have an account?{' '}
-                    <button type="button" disabled={submitting} onClick={() => switchMode('signin')} className="font-semibold text-grape-300 underline-offset-4 hover:underline">
+                    <button type="button" disabled={submitting} onClick={() => switchMode('signin')} className="font-semibold text-brand-300 underline-offset-4 hover:underline">
                       Sign in
                     </button>
                   </>
                 )}
               </p>
             </form>
+            <div className="mt-4 flex flex-wrap justify-center gap-4 text-sm text-brand-300">
+              <Link to={'/forgot-password' + search}>Forgot password?</Link>
+              <Link to={'/resend-confirmation' + search}>Resend confirmation</Link>
+            </div>
 
             <div className="my-6 flex items-center gap-3">
               <span className="h-px flex-1 bg-white/10" />
@@ -342,9 +338,10 @@ export default function Login() {
             <button
               type="button"
               onClick={handleDemo}
-              className="flex w-full items-center justify-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-6 py-3.5 text-sm font-bold text-white transition hover:border-grape-400 hover:bg-white/10"
+              disabled={submitting || loading || recoveryMode}
+              className="flex w-full items-center justify-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-6 py-3.5 text-sm font-bold text-white transition hover:border-brand-400 hover:bg-white/10"
             >
-              <Sparkles className="h-4 w-4 text-grape-400" />
+              <Sparkles className="h-4 w-4 text-brand-400" />
               Continue in Demo Mode
             </button>
             <p className="mt-3 text-center text-xs text-ink-400">

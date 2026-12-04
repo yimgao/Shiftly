@@ -149,7 +149,7 @@ export default function Navbar() {
             onClick={startDemo}
             className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-full border border-ink-200 px-5 py-2.5 text-center text-sm font-semibold text-ink-600"
           >
-            <Sparkles className="h-4 w-4 text-grape-500" /> Continue in Demo Mode
+            <Sparkles className="h-4 w-4 text-brand-500" /> Continue in Demo Mode
           </button>
         </div>
       </div>

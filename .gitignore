@@ -24,3 +24,6 @@ dist-ssr
 .env.*
 !.env.example
 test-results/
+
+# Supabase CLI local cache
+supabase/.temp/

@@ -24,7 +24,13 @@ export type AuthState = {
   /** Supabase is configured and usable. */
   supabaseReady: boolean;
   signIn: (email: string, password: string) => Promise<void>;
-  signUp: (email: string, password: string) => Promise<SignUpResult>;
+  sessionError: string | null;
+  recoveryMode: boolean;
+  requestPasswordReset: (email: string) => Promise<void>;
+  resendConfirmation: (email: string, next?: string) => Promise<void>;
+  updatePassword: (password: string) => Promise<void>;
+  finishRecovery: () => void;
+  signUp: (email: string, password: string, next?: string) => Promise<SignUpResult>;
   signOut: () => Promise<void>;
   enterDemoMode: () => void;
   leaveDemoMode: () => void;
