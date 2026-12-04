@@ -16,9 +16,9 @@ import {
   dateKey,
   formatTime12,
   hoursBetween,
-  isoWeekNumber,
-  mondayOf,
+  sundayOf,
   weekKey,
+  weekNumber,
   weekDates,
 } from '@/lib/dashboard';
 import {
@@ -40,7 +40,7 @@ export default function StaffPortal() {
 function StaffPortalContent({ token }: { token: string }) {
   const [retry, setRetry] = useState(0);
   const today = dateKey(new Date());
-  const thisWeek = weekKey(mondayOf(new Date()));
+  const thisWeek = weekKey(sundayOf(new Date()));
 
   const [week, setWeek] = useState(thisWeek);
   const [tab, setTab] = useState<Tab>('shifts');
@@ -233,11 +233,11 @@ function StaffPortalContent({ token }: { token: string }) {
               <button
                 type="button"
                 onClick={() => setWeek(thisWeek)}
-                aria-label={`Week ${isoWeekNumber(days[0])}. Jump to current week`}
+                aria-label={`Week ${weekNumber(days[0])}. Jump to current week`}
                 className="rounded-xl px-3 py-1 text-center transition hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-300"
               >
                 <span className="block text-sm font-bold">
-                  Week {isoWeekNumber(days[0])}
+                  Week {weekNumber(days[0])}
                   {isThisWeek && <span className="ml-2 text-[10px] font-medium text-brand-200">Current</span>}
                 </span>
                 <span className="block text-[11px] text-ink-300">{weekLabel}</span>

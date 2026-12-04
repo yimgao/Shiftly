@@ -3,7 +3,7 @@ import { compressChecklistPhoto, photoDataUrl } from '@/lib/checklist-photo';
 import {
   loadLocalData,
   saveLocalData,
-  mondayOf,
+  sundayOf,
   weekKey,
   dateKey,
   type Employee,
@@ -282,7 +282,7 @@ export async function completeStaffChecklist(
 }
 
 export function currentWeek(): string {
-  return weekKey(mondayOf(new Date()));
+  return weekKey(sundayOf(new Date()));
 }
 
 export async function uploadStaffPhoto(token: string, itemId: string, date: string, file: File): Promise<string> {

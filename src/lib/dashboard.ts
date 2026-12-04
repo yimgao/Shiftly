@@ -117,77 +117,36 @@ export function makeAccessToken(): string {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-export function mondayOf(d: Date): Date {
-  const date = new Date(d);
-  const day = date.getDay();
-  const diff = date.getDate() - day + (day === 0 ? -6 : 1);
-  date.setDate(diff);
-  date.setHours(0, 0, 0, 0);
-  return date;
-}
+// Week and date helpers live in their own dependency-free module so they can
+// be unit tested without pulling in React or Supabase. They are re-exported
+// here because most call sites already import them from '@/lib/dashboard'.
+import {
+  sundayOf,
+  weekNumber,
+  weekKey,
+  dateKey,
+  todayKey,
+  formatDateShort,
+  formatDateLong,
+  hoursBetween,
+  weekDates,
+  DAY_NAMES,
+  DAY_SHORT,
+} from './week';
 
-/** ISO 8601 week: Monday-based, week 1 contains January 4. */
-export function isoWeekNumber(d: Date): number {
-  const date = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
-  date.setUTCDate(date.getUTCDate() + 4 - (date.getUTCDay() || 7));
-  const yearStart = new Date(Date.UTC(date.getUTCFullYear(), 0, 1));
-  return Math.ceil(((date.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
-}
-
-export function weekKey(monday: Date): string {
-  const y = monday.getFullYear();
-  const m = String(monday.getMonth() + 1).padStart(2, '0');
-  const d = String(monday.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-}
-
-/** Local calendar day as YYYY-MM-DD (avoids the UTC shift of toISOString). */
-export function dateKey(d: Date): string {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
-}
-
-export function todayKey(): string {
-  return dateKey(new Date());
-}
-
-export function formatDateShort(d: Date): string {
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-}
-
-export function formatDateLong(d: Date): string {
-  return d.toLocaleDateString('en-US', {
-    weekday: 'long',
-    month: 'long',
-    day: 'numeric',
-    year: 'numeric',
-  });
-}
-
-/** Hours between two "HH:MM" strings, rounded to the nearest half hour. */
-export function hoursBetween(start: string, end: string): number {
-  if (!start || !end) return 0;
-  const [sh, sm] = start.split(':').map(Number);
-  const [eh, em] = end.split(':').map(Number);
-  if ([sh, sm, eh, em].some((n) => Number.isNaN(n))) return 0;
-  const mins = eh * 60 + em - (sh * 60 + sm);
-  return Math.max(0, Math.round((mins / 60) * 2) / 2);
-}
-
-export const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-export const DAY_SHORT = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-
-export function weekDates(week: string): Date[] {
-  const [y, m, d] = week.split('-').map(Number);
-  const monday = new Date(y, m - 1, d);
-  return Array.from({ length: 7 }, (_, i) => {
-    const date = new Date(monday);
-    date.setDate(monday.getDate() + i);
-    return date;
-  });
-}
+export {
+  sundayOf,
+  weekNumber,
+  weekKey,
+  dateKey,
+  todayKey,
+  formatDateShort,
+  formatDateLong,
+  hoursBetween,
+  weekDates,
+  DAY_NAMES,
+  DAY_SHORT,
+};
 
 export function formatTime12(time: string): string {
   if (!time) return '';
@@ -226,7 +185,7 @@ export function defaultData(): DashboardData {
     { id: 'e4', name: 'Sam Turner', role: 'Baker', color: AVATAR_COLORS[3], accessToken: mockAccessToken('e4') },
   ];
 
-  const thisWeek = weekKey(mondayOf(new Date()));
+  const thisWeek = weekKey(sundayOf(new Date()));
 
   const shifts: Shift[] = [
     { id: uid(), employeeId: 'e1', day: 0, start: '07:00', end: '12:00', role: 'Barista', week: thisWeek, status: 'published' },
@@ -294,7 +253,7 @@ export const STORAGE_KEY = 'shiftly-dashboard-v1';
  * earlier session still loads.
  */
 export function migrate(raw: DashboardData): DashboardData {
-  const thisWeek = weekKey(mondayOf(new Date()));
+  const thisWeek = weekKey(sundayOf(new Date()));
   const today = todayKey();
 
   const shifts = raw.shifts.map((s) => ({
@@ -759,5 +718,5 @@ export function useDashboard() {
     setData(loaded);
   };
 
-  return { data, update, refresh, flush, mode, loading, error, uid, mondayOf, AVATAR_COLORS };
+  return { data, update, refresh, flush, mode, loading, error, uid, sundayOf, AVATAR_COLORS };
 }

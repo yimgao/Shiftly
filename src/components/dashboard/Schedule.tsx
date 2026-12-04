@@ -9,11 +9,13 @@ import {
   Users,
   SearchX,
 } from 'lucide-react';
-import { useDashboard, weekKey, isoWeekNumber, formatDateShort, type Shift } from '@/lib/dashboard';
+import { useDashboard, weekKey, weekNumber, formatDateShort, type Shift } from '@/lib/dashboard';
 import { useSearch } from '@/lib/useSearch';
 import { matchesEmployee } from '@/lib/searchUtils';
 
-const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+// Day labels are ordered to match the database's day_index, which counts from
+// Sunday (0) through Saturday (6).
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 function fmtTime(t: string): string {
   const [h, m] = t.split(':').map(Number);
@@ -56,7 +58,7 @@ type Draft = {
 };
 
 export default function Schedule() {
-  const { data, update, uid, mondayOf, loading: dataLoading, error: dataError } = useDashboard();
+  const { data, update, uid, sundayOf, loading: dataLoading, error: dataError } = useDashboard();
   const { query, isEmpty } = useSearch();
   const [weekOffset, setWeekOffset] = useState(0);
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -64,21 +66,20 @@ export default function Schedule() {
   // Mobile shows one day at a time; desktop shows the full 7-day grid.
   const [mobileDay, setMobileDay] = useState(() => {
     const today = new Date();
-    const dow = (today.getDay() + 6) % 7; // 0 = Monday
-    return dow;
+    return today.getDay(); // 0 = Sunday
   });
   const dayStripRef = useRef<HTMLDivElement>(null);
 
-  const monday = useMemo(
-    () => mondayOf(new Date(Date.now() + weekOffset * 7 * 86400000)),
-    [weekOffset, mondayOf]
+  const sunday = useMemo(
+    () => sundayOf(new Date(Date.now() + weekOffset * 7 * 86400000)),
+    [weekOffset, sundayOf]
   );
-  const key = weekKey(monday);
+  const key = weekKey(sunday);
   const isPublished = data.publishedWeeks.includes(key);
 
   const weekDates = useMemo(
-    () => DAYS.map((_, i) => new Date(monday.getTime() + i * 86400000)),
-    [monday]
+    () => DAYS.map((_, i) => new Date(sunday.getTime() + i * 86400000)),
+    [sunday]
   );
 
   /** Shifts belonging to the week currently on screen. */
@@ -177,7 +178,7 @@ export default function Schedule() {
 
   /** Copies the previous week's shifts onto the week currently on screen. */
   const copyLastWeek = () => {
-    const prevKey = weekKey(mondayOf(new Date(monday.getTime() - 7 * 86400000)));
+    const prevKey = weekKey(sundayOf(new Date(sunday.getTime() - 7 * 86400000)));
     const prevShifts = data.shifts.filter((s) => s.week === prevKey);
 
     update((d) => {
@@ -212,7 +213,7 @@ export default function Schedule() {
     return map;
   }, [weekShifts]);
 
-  const canCopy = data.shifts.some((s) => s.week === weekKey(mondayOf(new Date(monday.getTime() - 7 * 86400000))));
+  const canCopy = data.shifts.some((s) => s.week === weekKey(sundayOf(new Date(sunday.getTime() - 7 * 86400000))));
 
   if (dataLoading || dataError) return <section className="rounded-2xl border border-ink-100 bg-white p-6 shadow-card"><p role={dataError ? 'alert' : 'status'} className="text-sm text-ink-700">{dataError || 'Loading store data…'}</p>{dataError && <button onClick={() => window.location.reload()} className="mt-4 rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white">Reload store data</button>}</section>;
 
@@ -222,8 +223,8 @@ export default function Schedule() {
         <div>
           <h1 className="font-display text-2xl font-bold text-ink-900">Schedule</h1>
           <p className="mt-0.5 text-sm text-ink-500">
-            {formatDateShort(monday)} – {formatDateShort(new Date(monday.getTime() + 6 * 86400000))},{' '}
-            {monday.getFullYear()}
+            {formatDateShort(sunday)} – {formatDateShort(new Date(sunday.getTime() + 6 * 86400000))},{' '}
+            {sunday.getFullYear()}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
@@ -239,7 +240,7 @@ export default function Schedule() {
               onClick={() => setWeekOffset(0)}
               className="px-3 text-xs font-semibold text-ink-600 hover:text-brand-600"
             >
-              Week {isoWeekNumber(monday)}
+              Week {weekNumber(sunday)}
               {weekOffset === 0 && <span className="ml-1.5 text-[10px] font-normal text-ink-400">Current</span>}
             </button>
             <button
@@ -504,32 +505,37 @@ export default function Schedule() {
                       </div>
                     </td>
                     {DAYS.map((_, day) => {
-                      const shift = weekShifts.find(
+                      const dayShifts = weekShifts.filter(
                         (s) => s.employeeId === emp.id && s.day === day
                       );
                       return (
-                        <td key={day} className="px-2 py-2">
-                          <button
-                            onClick={() => openCell(emp.id, day)}
-                            className={`h-16 w-full rounded-xl border text-xs transition ${
-                              shift
-                                ? 'border-brand-200 bg-brand-50 hover:border-brand-400'
-                                : 'border-dashed border-ink-100 text-transparent hover:border-brand-300 hover:bg-brand-50/50'
-                            }`}
-                          >
-                            {shift ? (
-                              <span className="block px-2">
-                                <span className="block font-bold text-brand-800">
-                                  {fmtTime(shift.start)} – {fmtTime(shift.end)}
-                                </span>
-                                <span className="block text-[11px] text-brand-500">
-                                  {shift.role} · {shiftHours(shift)}
-                                </span>
-                              </span>
-                            ) : (
-                              <span className="block text-ink-300">+</span>
-                            )}
-                          </button>
+                        <td key={day} className="px-2 py-2 align-top">
+                          {dayShifts.length > 0 ? (
+                            <div className="flex flex-col gap-1.5">
+                              {dayShifts.map((s) => (
+                                <button
+                                  key={s.id ?? `${s.employeeId}-${s.start}-${s.end}`}
+                                  onClick={() => openCell(emp.id, day)}
+                                  className="w-full rounded-xl border border-brand-200 bg-brand-50 px-2 py-2 text-left text-xs transition hover:border-brand-400"
+                                >
+                                  <span className="block font-bold text-brand-800">
+                                    {fmtTime(s.start)} – {fmtTime(s.end)}
+                                  </span>
+                                  <span className="block text-[11px] text-brand-500">
+                                    {s.role} · {shiftHours(s)}
+                                  </span>
+                                </button>
+                              ))}
+                            </div>
+                          ) : (
+                            <button
+                              onClick={() => openCell(emp.id, day)}
+                              aria-label={`Add shift for ${emp.name} on ${DAYS[day]}`}
+                              className="h-16 w-full rounded-xl border border-dashed border-ink-100 text-xs text-ink-300 transition hover:border-brand-300 hover:bg-brand-50/50"
+                            >
+                              +
+                            </button>
+                          )}
                         </td>
                       );
                     })}
