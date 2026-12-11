@@ -17,6 +17,7 @@ import { useStore } from '@/lib/useStore';
 import { useQuickStartSteps } from '@/lib/quickStart';
 import { SearchProvider } from '@/lib/search';
 import { useSearch } from '@/lib/useSearch';
+import StoreSwitcher from '@/components/dashboard/StoreSwitcher';
 
 const navItems = [
   { to: '/app/quick-start', label: 'Quick Start', icon: Rocket },
@@ -30,7 +31,7 @@ function SearchBar() {
   const { query, setQuery } = useSearch();
 
   return (
-    <div className="relative w-full max-w-sm">
+    <div className="relative w-full max-w-sm min-w-0 flex-1 sm:flex-none">
       <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" />
       <input
         type="search"
@@ -54,17 +55,17 @@ function SearchBar() {
 }
 
 function AccountFooter() {
-  const { user, demoMode, signOut } = useAuth();
+  const { user, signOut } = useAuth();
   const navigate = useNavigate();
 
-  const label = user?.email ?? (demoMode ? 'Demo Mode' : 'Guest');
-  const initials = user?.email
-    ? user.email.slice(0, 2).toUpperCase()
-    : demoMode
-      ? 'DM'
-      : 'GU';
-  const { role } = useStore();
-  const storeName = demoMode ? 'Demo store' : role === 'manager' ? 'Shared store · Manager' : 'Your store · Owner';
+  const label = user?.email ?? 'Guest';
+  const initials = user?.email ? user.email.slice(0, 2).toUpperCase() : 'GU';
+  const { role, activeStore } = useStore();
+  const storeName = activeStore
+    ? `${activeStore.name} · ${activeStore.role === 'owner' ? 'Owner' : 'Manager'}`
+    : role === 'manager'
+      ? 'Shared store · Manager'
+      : 'Your store · Owner';
 
   const handleSignOut = async () => {
     await signOut();
@@ -90,7 +91,7 @@ function AccountFooter() {
         className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-white/10 py-2 text-xs font-bold text-white transition hover:bg-white/20"
       >
         <LogOut className="h-3.5 w-3.5" />
-        {demoMode ? 'Exit Demo Mode' : 'Sign out'}
+        Sign out
       </button>
     </div>
   );
@@ -202,13 +203,16 @@ function Shell() {
             <Menu className="h-5 w-5" />
           </button>
           <SearchBar />
-          <button
-            aria-label="Notifications"
-            className="relative ml-auto shrink-0 rounded-full border border-ink-100 p-2.5 text-ink-500 transition hover:bg-ink-50"
-          >
-            <Bell className="h-5 w-5" />
-            <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-coral-500" />
-          </button>
+          <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
+            <StoreSwitcher />
+            <button
+              aria-label="Notifications"
+              className="relative shrink-0 rounded-full border border-ink-100 p-2.5 text-ink-500 transition hover:bg-ink-50"
+            >
+              <Bell className="h-5 w-5" />
+              <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-coral-500" />
+            </button>
+          </div>
         </header>
 
         <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">

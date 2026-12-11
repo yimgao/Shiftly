@@ -19,8 +19,6 @@ export type AuthState = {
   loading: boolean;
   /** The signed-in Supabase user, if any. */
   user: AuthUser | null;
-  /** True when the user explicitly chose Demo Mode. */
-  demoMode: boolean;
   /** Supabase is configured and usable. */
   supabaseReady: boolean;
   signIn: (email: string, password: string) => Promise<void>;
@@ -32,8 +30,6 @@ export type AuthState = {
   finishRecovery: () => void;
   signUp: (email: string, password: string, next?: string) => Promise<SignUpResult>;
   signOut: () => Promise<void>;
-  enterDemoMode: () => void;
-  leaveDemoMode: () => void;
 };
 
 export const AuthContext = createContext<AuthState | null>(null);

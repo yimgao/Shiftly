@@ -27,3 +27,6 @@ test-results/
 
 # Supabase CLI local cache
 supabase/.temp/
+
+# Local QA scratch tooling (not part of the app)
+.qa/

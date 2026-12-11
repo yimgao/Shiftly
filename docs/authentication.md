@@ -43,7 +43,7 @@ the fixture server with Ctrl-C. It does not load `.env` or contact Supabase.
 The Node suite covers session rejection/error, stale lookup ordering, recovery
 and signout events, unsubscribe, callback URLs, safe invitation redirects and
 non-enumerating error messages. Browser tests cover actual form events, duplicate
-submissions, signup/invite preservation, verified-email demo cleanup, resend,
+submissions, signup/invite preservation, resend,
 recovery-only updates, mismatch validation, success navigation, and signout errors.
 
 For deployment acceptance, additionally use a dedicated test account to verify

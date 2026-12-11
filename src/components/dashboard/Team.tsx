@@ -3,7 +3,6 @@ import { Plus, Trash2, X, Pencil, Users, SearchX, Link2, Check } from 'lucide-re
 import { useDashboard, AVATAR_COLORS, makeAccessToken, type Employee } from '@/lib/dashboard';
 import { useSearch } from '@/lib/useSearch';
 import { matchesEmployee } from '@/lib/searchUtils';
-import { useAuth } from '@/lib/useAuth';
 import { useStore } from '@/lib/useStore';
 import { markStaffLinkShared, staffLinkScope } from '@/lib/quickStart';
 
@@ -13,10 +12,9 @@ const emptyDraft: Draft = { id: null, name: '', role: '', color: AVATAR_COLORS[0
 
 export default function Team() {
   const { data, update, uid, loading: dataLoading, error: dataError } = useDashboard();
-  const { demoMode } = useAuth();
   const { ownerUserId } = useStore();
   const { query, isEmpty } = useSearch();
-  const shareScope = staffLinkScope(ownerUserId, demoMode);
+  const shareScope = staffLinkScope(ownerUserId);
   const [showModal, setShowModal] = useState(false);
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const [error, setError] = useState('');

@@ -1,11 +1,8 @@
 import { getSupabase } from '@/lib/supabase';
-import { compressChecklistPhoto, photoDataUrl } from '@/lib/checklist-photo';
+import { compressChecklistPhoto } from '@/lib/checklist-photo';
 import {
-  loadLocalData,
-  saveLocalData,
   sundayOf,
   weekKey,
-  dateKey,
   type Employee,
 } from '@/lib/dashboard';
 
@@ -50,90 +47,6 @@ export type StaffPortalData = {
 };
 
 export class StaffError extends Error {}
-
-function localPortalData(token: string, week: string, date: string): StaffPortalData {
-  const data = loadLocalData();
-  const employee = data.employees.find((e) => e.accessToken === token);
-  if (!employee) throw new StaffError('invalid_access_token');
-
-  const published = data.shifts.filter((s) => s.week === week && s.status === 'published');
-  const assignedSections = new Set(
-    data.checklistAssignments
-      .filter((assignment) => assignment.employeeId === employee.id && assignment.assignedDate === date)
-      .map((assignment) => assignment.sectionId),
-  );
-
-  const toStaffShift = (s: (typeof data.shifts)[number]): StaffShift => {
-    const emp = data.employees.find((e) => e.id === s.employeeId);
-    return {
-      id: s.id,
-      employeeId: s.employeeId,
-      employeeName: emp?.name ?? 'Team member',
-      employeeRole: emp?.role ?? '',
-      employeeColor: emp?.color ?? 'bg-brand-500',
-      day: s.day,
-      start: s.start,
-      end: s.end,
-      role: s.role,
-    };
-  };
-
-  const logs: StaffChecklistLog[] = [];
-  const checklistItems: StaffChecklistItem[] = [];
-
-  for (const list of data.checklists) {
-    const ordered: typeof list.sections = [];
-    const tops = list.sections
-      .filter((section) => !section.parentSectionId)
-      .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name));
-    for (const top of tops) {
-      ordered.push(top);
-      ordered.push(
-        ...list.sections
-          .filter((section) => section.parentSectionId === top.id)
-          .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name)),
-      );
-    }
-
-    for (const section of ordered) {
-      if (!assignedSections.has(section.id)) continue;
-      for (const item of list.items.filter((entry) => entry.sectionId === section.id)) {
-        checklistItems.push({
-          id: item.id,
-          sectionId: section.id,
-          sectionName: section.name,
-          category: list.title,
-          title: item.label,
-          description: item.description,
-          standard: item.standard,
-          sortOrder: checklistItems.length,
-        });
-        if (!item.completedOn.includes(date)) continue;
-        logs.push({
-          itemId: item.id,
-          completedDate: date,
-          completedBy: item.completedBy?.[date] ?? 'Manager',
-          completedAt: item.completedAt?.[date] ?? new Date().toISOString(),
-          photoUrl: item.photos[date] ?? '',
-          notes: item.notes[date] ?? '',
-        });
-      }
-    }
-  }
-
-  return {
-    employee: {
-      id: employee.id,
-      name: employee.name,
-      role: employee.role,
-      color: employee.color,
-    },
-    myShifts: published.filter((s) => s.employeeId === employee.id).map(toStaffShift),
-
-    checklistItems,
-    checklistLogs: logs,
-  };
-}
 
 type JsonRow = Record<string, unknown>;
 
@@ -200,14 +113,14 @@ function supabasePortalData(token: string, week: string, date: string): Promise<
   });
 }
 
-/** Loads the portal data for a token, using Supabase when it is configured. */
+/** Loads the portal data for a token. */
 export function loadStaffPortalData(
   token: string,
   week: string,
   date: string,
 ): Promise<StaffPortalData> {
-  if (localStorage.getItem('shiftly-demo-mode') !== '1' && getSupabase()) return supabasePortalData(token, week, date);
-  return Promise.resolve().then(() => localPortalData(token, week, date));
+  if (!getSupabase()) throw new StaffError('Supabase is not configured for this deployment.');
+  return supabasePortalData(token, week, date);
 }
 
 /** Completion is one-way and requires photographic proof of assigned work. */
@@ -219,7 +132,7 @@ export async function completeStaffChecklist(
   notes: string,
 ): Promise<{ completed: boolean; completedAt: string }> {
   if (!photoUrl.trim()) throw new StaffError('A completion photo is required.');
-  const supabase = localStorage.getItem('shiftly-demo-mode') === '1' ? null : getSupabase();
+  const supabase = getSupabase();
 
   if (supabase) {
     const { data, error } = await supabase.rpc('complete_staff_checklist_item', {
@@ -237,48 +150,7 @@ export async function completeStaffChecklist(
     };
   }
 
-  // Demo Mode: mutate the localStorage store directly.
-  const data = loadLocalData();
-  const employee = data.employees.find((e) => e.accessToken === token);
-  if (!employee) throw new StaffError('invalid_access_token');
-  if (date !== dateKey(new Date())) throw new StaffError('Only today’s assigned tasks can be completed.');
-  const task = data.checklists.flatMap((list) => list.items).find((item) => item.id === itemId);
-  if (!task) throw new StaffError('Task not found.');
-  if (
-    !task.sectionId ||
-    !data.checklistAssignments.some(
-      (assignment) =>
-        assignment.sectionId === task.sectionId &&
-        assignment.employeeId === employee.id &&
-        assignment.assignedDate === date,
-    )
-  ) {
-    throw new StaffError('This task is not assigned to you.');
-  }
-  if (!/^data:image\/jpeg;base64,/.test(photoUrl)) throw new StaffError('Please attach a JPEG photo.');
-  if (task.completedOn.includes(date)) return { completed: true, completedAt: task.completedAt[date] };
-  const completedAt = new Date().toISOString();
-  const updated = {
-    ...data,
-    checklists: data.checklists.map((list) => ({
-      ...list,
-      items: list.items.map((item) => {
-        if (item.id !== itemId) return item;
-        return {
-          ...item,
-          done: true,
-          completedOn: [...item.completedOn, date],
-          completedBy: { ...item.completedBy, [date]: employee.name },
-          completedAt: { ...item.completedAt, [date]: completedAt },
-          photos: { ...item.photos, [date]: photoUrl },
-          notes: { ...item.notes, [date]: notes.trim() },
-        };
-      }),
-    })),
-  };
-
-  saveLocalData(updated);
-  return { completed: true, completedAt };
+  throw new StaffError('Supabase is not configured for this deployment.');
 }
 
 export function currentWeek(): string {
@@ -287,8 +159,8 @@ export function currentWeek(): string {
 
 export async function uploadStaffPhoto(token: string, itemId: string, date: string, file: File): Promise<string> {
   const blob = await compressChecklistPhoto(file);
-  const client = localStorage.getItem('shiftly-demo-mode') === '1' ? null : getSupabase();
-  if (!client) return photoDataUrl(blob);
+  const client = getSupabase();
+  if (!client) throw new StaffError('Supabase is not configured for this deployment.');
   const { data, error } = await client.rpc('create_staff_checklist_photo_upload', {
     p_token: token, p_item_id: itemId, p_date: date,
   });

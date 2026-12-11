@@ -6,7 +6,6 @@ import {
   CalendarClock,
   Loader2,
   LogIn,
-  Sparkles,
   UserPlus,
 } from 'lucide-react';
 import { useAuth } from '@/lib/useAuth';
@@ -48,7 +47,7 @@ function friendlyAuthError(error: unknown, mode: Mode): string {
     return 'Choose a password different from your current one.';
   }
   if (lower.includes('supabase is not configured')) {
-    return 'Email sign in is not configured on this deployment. Use Demo Mode to explore Shiftly.';
+    return 'Email sign in is not configured on this deployment. Please contact your administrator.';
   }
   return message || (mode === 'signin'
     ? 'Could not sign you in. Please try again.'
@@ -56,7 +55,7 @@ function friendlyAuthError(error: unknown, mode: Mode): string {
 }
 
 export default function Login() {
-  const { signIn, signUp, enterDemoMode, user, supabaseReady, recoveryMode, loading, sessionError } = useAuth();
+  const { signIn, signUp, user, supabaseReady, recoveryMode, loading, sessionError } = useAuth();
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
   const next = safeNext(new URLSearchParams(search).get('next'));
@@ -71,8 +70,7 @@ export default function Login() {
   const [errorMsg, setErrorMsg] = useState('');
   const [notice, setNotice] = useState('');
 
-  // A signed-in manager goes straight to the dashboard. Demo Mode is left
-  // alone so someone exploring the demo can still open Sign In / Sign Up.
+  // A signed-in manager goes straight to the dashboard.
   useEffect(() => {
     if (!loading && user) navigate(recoveryMode ? '/reset-password' : next, { replace: true });
   }, [user, loading, recoveryMode, next, navigate]);
@@ -136,11 +134,6 @@ export default function Login() {
     }
   };
 
-  const handleDemo = () => {
-    enterDemoMode();
-    navigate('/app/schedule', { replace: true });
-  };
-
   return (
     <div className="relative min-h-screen overflow-hidden bg-ink-950 font-sans text-white antialiased">
       <div className="pointer-events-none absolute inset-0">
@@ -190,7 +183,6 @@ export default function Login() {
                   Email sign in and sign up are not configured on this deployment.
                   Add <code className="font-semibold">VITE_SUPABASE_URL</code> and{' '}
                   <code className="font-semibold">VITE_SUPABASE_ANON_KEY</code>, then rebuild.
-                  Demo Mode still works without them.
                 </span>
               </div>
             )}
@@ -328,25 +320,6 @@ export default function Login() {
               <Link to={'/forgot-password' + search}>Forgot password?</Link>
               <Link to={'/resend-confirmation' + search}>Resend confirmation</Link>
             </div>
-
-            <div className="my-6 flex items-center gap-3">
-              <span className="h-px flex-1 bg-white/10" />
-              <span className="text-xs font-semibold uppercase tracking-wider text-ink-400">or</span>
-              <span className="h-px flex-1 bg-white/10" />
-            </div>
-
-            <button
-              type="button"
-              onClick={handleDemo}
-              disabled={submitting || loading || recoveryMode}
-              className="flex w-full items-center justify-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-6 py-3.5 text-sm font-bold text-white transition hover:border-brand-400 hover:bg-white/10"
-            >
-              <Sparkles className="h-4 w-4 text-brand-400" />
-              Continue in Demo Mode
-            </button>
-            <p className="mt-3 text-center text-xs text-ink-400">
-              Demo data stays on this device — no account needed.
-            </p>
           </div>
         </div>
       </div>

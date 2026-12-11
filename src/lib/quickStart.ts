@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { useDashboard } from '@/lib/dashboard';
-import { useAuth } from '@/lib/useAuth';
 import { useStore } from '@/lib/useStore';
 
 export type QuickStartStepId = 'team' | 'schedule' | 'checklists' | 'share';
@@ -60,9 +59,9 @@ export const QUICK_START_STEPS: QuickStartStepDefinition[] = [
 const STAFF_LINK_PREFIX = 'shiftly-staff-link-shared';
 const CHANGE_EVENT = 'shiftly:quick-start-change';
 
-/** Demo and each store have separate completion flags on this device. */
-export function staffLinkScope(ownerUserId: string | null, demoMode: boolean): string {
-  return demoMode ? 'demo' : ownerUserId ?? 'unresolved';
+/** Each store keeps its own completion flag on this device. */
+export function staffLinkScope(ownerUserId: string | null): string {
+  return ownerUserId ?? 'unresolved';
 }
 
 function staffLinkStorageKey(scope: string): string {
@@ -111,9 +110,8 @@ export type QuickStartStep = QuickStartStepDefinition & { done: boolean };
 
 export function useQuickStartSteps() {
   const { data, refresh } = useDashboard();
-  const { demoMode } = useAuth();
   const { ownerUserId } = useStore();
-  const scope = staffLinkScope(ownerUserId, demoMode);
+  const scope = staffLinkScope(ownerUserId);
   const shared = useStaffLinkShared(scope);
 
   const completion: Record<QuickStartStepId, boolean> = {

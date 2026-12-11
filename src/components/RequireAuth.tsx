@@ -4,11 +4,10 @@ import { useAuth } from '@/lib/useAuth';
 
 /**
  * Guards the manager dashboard. Access is allowed when the visitor is signed
- * in to Supabase or has explicitly chosen Demo Mode; anyone else is sent to
- * the login screen.
+ * in to Supabase; anyone else is sent to the login screen.
  */
 export default function RequireAuth({ children }: { children: React.ReactNode }) {
-  const { user, demoMode, loading } = useAuth();
+  const { user, loading } = useAuth();
   const location = useLocation();
 
   if (loading) {
@@ -20,7 +19,7 @@ export default function RequireAuth({ children }: { children: React.ReactNode })
     );
   }
 
-  if (!user && !demoMode) {
+  if (!user) {
     return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   }
 

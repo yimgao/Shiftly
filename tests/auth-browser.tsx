@@ -53,10 +53,10 @@ async function test(name: string, run: () => Promise<void>) { try { await run();
 await test('getSession rejection exits loading and exposes retry guidance', async () => {
   await mount('/login', true); assert(!context.loading && context.sessionError, 'session failure handled'); assert(document.querySelector('form'), 'login remains usable');
 });
-await test('verified sign-in clears persisted demo and preserves invite next', async () => {
-  localStorage.setItem('shiftly-demo-mode', '1'); await mount('/login?next=%2Fjoin%3Ftoken%3Dinvite');
+await test('verified sign-in preserves invite next', async () => {
+  await mount('/login?next=%2Fjoin%3Ftoken%3Dinvite');
   await input('email', 'person@example.invalid'); await input('password', 'test-password'); await submit();
-  assert(pathname === '/join', 'invite destination'); assert(!context.demoMode && localStorage.getItem('shiftly-demo-mode') === null, 'demo cleared');
+  assert(pathname === '/join', 'invite destination');
 });
 await test('signup keeps invite in email redirect and uses non-enumerating notice', async () => {
   await mount('/signup?next=%2Fjoin%3Ftoken%3Dinvite'); await input('email', 'person@example.invalid'); await input('password', 'test-password'); await input('confirm-password', 'test-password'); await submit();
@@ -86,10 +86,10 @@ await test('recovery event gates dashboard; mismatch and successful password upd
   await input('confirm-password', 'new-password'); await submit(); assert(calls.length === 1 && calls[0].name === 'update', 'update invoked'); assert(context.recoveryMode, 'gate retained until acknowledged');
   await act(async () => { (document.querySelector('form button') as HTMLButtonElement).click(); }); assert(!context.recoveryMode && pathname === '/app/schedule', 'success continues');
 });
-await test('signOut propagates backend failure, preserves user, clears demo', async () => {
-  await mount('/login'); await act(async () => { event('SIGNED_IN', { user }); context.enterDemoMode(); }); signOutError = new Error('offline');
+await test('signOut propagates backend failure and preserves user', async () => {
+  await mount('/login'); await act(async () => { event('SIGNED_IN', { user }); }); signOutError = new Error('offline');
   let denied = false; await act(async () => { try { await context.signOut(); } catch { denied = true; } });
-  assert(denied && context.user && !context.demoMode, 'failure not hidden and demo cleared');
+  assert(denied && context.user, 'failure not hidden');
   signOutError = null; await act(async () => context.signOut()); assert(!context.user && !context.recoveryMode, 'successful logout clears session');
 });
 state.authResults = results;

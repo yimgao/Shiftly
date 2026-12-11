@@ -89,59 +89,6 @@ export function activeItems(
   return list.items.filter((item) => item.sectionId !== null && sectionIds.has(item.sectionId));
 }
 
-export function shuffle<T>(values: T[], random = Math.random): T[] {
-  const result = [...values];
-  for (let i = result.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(random() * (i + 1));
-    [result[i], result[j]] = [result[j], result[i]];
-  }
-  return result;
-}
-
-/** Only an explicit manager action assigns. Reading/refreshing never shuffles. */
-export function assignChecklist(data: DashboardData, category: string, date: string, force = false): DashboardData {
-  const list = data.checklists.find((entry) => entry.title === category);
-  if (!list) return data;
-
-  const sectionIds = new Set(list.sections.map((section) => section.id));
-  const existing = data.checklistAssignments.filter(
-    (assignment) => assignment.assignedDate === date && sectionIds.has(assignment.sectionId),
-  );
-  if (!force && existing.length) return data;
-
-  const staff = shuffle(eligibleStaff(data, date, category));
-  const touchedSectionIds = new Set(
-    list.sections
-      .filter((section) => sectionItems(list.items, section.id).some((item) => item.completedOn.includes(date)))
-      .map((section) => section.id),
-  );
-
-  // Keep ownership of sections that already have completion proof.
-  const kept = data.checklistAssignments.filter(
-    (assignment) =>
-      assignment.assignedDate !== date ||
-      !sectionIds.has(assignment.sectionId) ||
-      touchedSectionIds.has(assignment.sectionId),
-  );
-  const active = activeSections(list, staff.length, date, kept);
-  const pool = shuffle(active.filter((section) => !touchedSectionIds.has(section.id)));
-
-  return {
-    ...data,
-    checklistAssignments: [
-      ...kept,
-      ...(staff.length
-        ? pool.map((section, index) => ({
-            id: crypto.randomUUID(),
-            sectionId: section.id,
-            employeeId: staff[index % staff.length].id,
-            assignedDate: date,
-          }))
-        : []),
-    ],
-  };
-}
-
 export function newChecklistSection(
   category: ChecklistCategory,
   name: string,

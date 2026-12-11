@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { Menu, X, Home as HomeIcon, LogIn, UserPlus, Sparkles } from 'lucide-react';
-import { useAuth } from '@/lib/useAuth';
+import { Link } from 'react-router-dom';
+import { Menu, X, Home as HomeIcon, LogIn, UserPlus } from 'lucide-react';
 
 const navLinks = [
   { label: 'Scheduling', href: '#features' },
@@ -14,8 +13,6 @@ const navLinks = [
 export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
-  const navigate = useNavigate();
-  const { enterDemoMode } = useAuth();
   const headerRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -26,12 +23,6 @@ export default function Navbar() {
   }, []);
 
   const solid = scrolled || open;
-
-  const startDemo = () => {
-    enterDemoMode();
-    setOpen(false);
-    navigate('/app/schedule');
-  };
 
   return (
     <header
@@ -75,14 +66,6 @@ export default function Navbar() {
         </div>
 
         <div className="hidden items-center gap-3 lg:flex">
-          <button
-            onClick={startDemo}
-            className={`flex items-center gap-1.5 text-sm font-semibold transition-colors ${
-              solid ? 'text-ink-600 hover:text-brand-600' : 'text-white/90 hover:text-white'
-            }`}
-          >
-            <Sparkles className="h-4 w-4" /> Demo Mode
-          </button>
           <Link
             to="/login"
             className={`flex items-center gap-1.5 text-sm font-semibold transition-colors ${
@@ -144,13 +127,6 @@ export default function Navbar() {
               <UserPlus className="h-4 w-4" /> Sign Up
             </Link>
           </div>
-
-          <button
-            onClick={startDemo}
-            className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-full border border-ink-200 px-5 py-2.5 text-center text-sm font-semibold text-ink-600"
-          >
-            <Sparkles className="h-4 w-4 text-brand-500" /> Continue in Demo Mode
-          </button>
         </div>
       </div>
     </header>

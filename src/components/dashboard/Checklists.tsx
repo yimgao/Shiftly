@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode, type FormEvent } from 'react';
 import { CalendarDays, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, GitBranch, Moon, Pencil, Plus, Shuffle, Sunrise, Trash2, X } from 'lucide-react';
 import { useDashboard, dateKey, todayKey, formatDateLong, formatClock, type Checklist, type ChecklistItem, type ChecklistSection, type Employee } from '@/lib/dashboard';
-import { activeItems, activeSections, assignChecklist, childrenOf, eligibleStaff, isSectionSplit, sectionItems, topLevelSections } from '@/lib/checklists';
+import { activeItems, activeSections, childrenOf, eligibleStaff, isSectionSplit, sectionItems, topLevelSections } from '@/lib/checklists';
 import { getSupabase } from '@/lib/supabase';
 import { useStore } from '@/lib/useStore';
 
@@ -58,7 +58,7 @@ function TaskInputs({ value, onChange, prefix }: { value: TaskFields; onChange: 
 }
 
 export default function Checklists() {
-  const { data, update, mode, loading, error, refresh, flush } = useDashboard();
+  const { data, update, loading, error, refresh, flush } = useDashboard();
   const { ownerUserId, loading: storeLoading, error: storeError } = useStore();
   const [openId, setOpenId] = useState<string | null>(null);
   const initialized = useRef(false);
@@ -298,16 +298,11 @@ export default function Checklists() {
     void run(async () => {
       await flush();
       if (storeLoading || storeError || !ownerUserId || loading || error) throw new Error('Store data is not ready. Reload before making changes.');
-      if (mode === 'supabase') {
-        const client = getSupabase();
-        if (!client) throw new Error('The server connection is unavailable.');
-        const result = await client.rpc('auto_assign_checklist', { p_category: list.title, p_date: selectedDate, p_force: true });
-        if (result.error) throw new Error(result.error.message);
-        await refresh();
-      } else {
-        update((current) => assignChecklist(current, list.title, selectedDate, true));
-        await flush();
-      }
+      const client = getSupabase();
+      if (!client) throw new Error('The server connection is unavailable.');
+      const result = await client.rpc('auto_assign_checklist', { p_category: list.title, p_date: selectedDate, p_force: true });
+      if (result.error) throw new Error(result.error.message);
+      await refresh();
     }, `${list.title} assignments updated.`);
   };
 

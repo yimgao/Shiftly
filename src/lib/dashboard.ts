@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { getSupabase } from '@/lib/supabase';
-import { useAuth } from '@/lib/useAuth';
 import { useStore } from '@/lib/useStore';
 import { syncToSupabase } from '@/lib/dashboard-sync';
 import { defaultChecklistData } from '@/lib/checklists';
@@ -102,7 +101,7 @@ export const uid = () => Math.random().toString(36).slice(2, 10);
 
 /**
  * Generates a staff portal access token. Mirrors the Postgres default
- * (`encode(gen_random_bytes(12), 'hex')`) so Demo Mode and Supabase tokens
+ * (`encode(gen_random_bytes(12), 'hex')`) so Supabase tokens
  * look the same.
  */
 export function makeAccessToken(): string {
@@ -168,205 +167,34 @@ export function formatClock(iso: string): string {
 // Default seed data
 // ---------------------------------------------------------------------------
 
-/** Deterministic mock access token so /staff/:token works in Demo Mode. */
-export function mockAccessToken(id: string): string {
-  let h = 0;
-  for (let i = 0; i < id.length; i += 1) {
-    h = (h * 31 + id.charCodeAt(i)) >>> 0;
-  }
-  return `demo${id}${h.toString(16).padStart(8, '0')}`.slice(0, 24);
-}
-
-export function defaultData(): DashboardData {
-  const employees: Employee[] = [
-    { id: 'e1', name: 'Ava Martinez', role: 'Barista', color: AVATAR_COLORS[0], accessToken: mockAccessToken('e1') },
-    { id: 'e2', name: 'Leo Kim', role: 'Cashier', color: AVATAR_COLORS[1], accessToken: mockAccessToken('e2') },
-    { id: 'e3', name: 'Nia Patel', role: 'Shift Lead', color: AVATAR_COLORS[2], accessToken: mockAccessToken('e3') },
-    { id: 'e4', name: 'Sam Turner', role: 'Baker', color: AVATAR_COLORS[3], accessToken: mockAccessToken('e4') },
+/**
+ * The onboarding checklist every new store starts with. These are progress
+ * markers for the owner, not sample data.
+ */
+export function defaultOnboarding(): OnboardingTask[] {
+  return [
+    { id: uid(), label: 'Add your team members', minutes: 2, done: true },
+    { id: uid(), label: 'Create your first schedule', minutes: 3, done: true },
+    { id: uid(), label: 'Set up the time clock', minutes: 2, done: false },
+    { id: uid(), label: 'Invite employees to the app', minutes: 1, done: false },
   ];
-
-  const thisWeek = weekKey(sundayOf(new Date()));
-
-  const shifts: Shift[] = [
-    { id: uid(), employeeId: 'e1', day: 0, start: '07:00', end: '12:00', role: 'Barista', week: thisWeek, status: 'published' },
-    { id: uid(), employeeId: 'e1', day: 2, start: '07:00', end: '13:00', role: 'Barista', week: thisWeek, status: 'published' },
-    { id: uid(), employeeId: 'e2', day: 1, start: '11:00', end: '17:00', role: 'Cashier', week: thisWeek, status: 'published' },
-    { id: uid(), employeeId: 'e2', day: 4, start: '11:00', end: '18:00', role: 'Cashier', week: thisWeek, status: 'published' },
-    { id: uid(), employeeId: 'e3', day: 3, start: '06:30', end: '14:30', role: 'Shift Lead', week: thisWeek, status: 'published' },
-    { id: uid(), employeeId: 'e4', day: 0, start: '05:00', end: '11:00', role: 'Baker', week: thisWeek, status: 'published' },
-    { id: uid(), employeeId: 'e4', day: 3, start: '05:00', end: '11:00', role: 'Baker', week: thisWeek, status: 'published' },
-  ];
-
-  return {
-    checklistAssignments: [],
-    onboarding: [
-      { id: uid(), label: 'Add your team members', minutes: 2, done: true },
-      { id: uid(), label: 'Create your first schedule', minutes: 3, done: true },
-      { id: uid(), label: 'Set up the time clock', minutes: 2, done: false },
-      { id: uid(), label: 'Invite employees to the app', minutes: 1, done: false },
-    ],
-    employees,
-    shifts,
-    publishedWeeks: [thisWeek],
-    checklists: [
-      {
-        id: 'opening',
-        title: 'Opening',
-        ...defaultChecklistData('Opening'),
-      },
-      {
-        id: 'closing',
-        title: 'Closing',
-        ...defaultChecklistData('Closing'),
-      },
-    ],
-    checklistLog: {},
-  };
 }
-
-// ---------------------------------------------------------------------------
-// Local (Demo Mode) adapter
-// ---------------------------------------------------------------------------
 
 /**
  * A blank dataset for accounts that have not created anything yet. Used as the
- * initial state so an authenticated user never sees the demo seed before
- * their own (empty) Supabase rows arrive.
+ * initial state so an authenticated user never sees seed data before their
+ * own Supabase rows arrive.
  */
 export function emptyData(): DashboardData {
   return {
     checklistAssignments: [],
-    onboarding: defaultData().onboarding,
+    onboarding: defaultOnboarding(),
     employees: [],
     shifts: [],
     publishedWeeks: [],
     checklists: [],
     checklistLog: {},
   };
-}
-
-export const STORAGE_KEY = 'shiftly-dashboard-v1';
-
-/**
- * Fills in fields added after v1 (shift.week / status, access tokens, checklist
- * item completions and the per-day checklist log) so persisted data from an
- * earlier session still loads.
- */
-export function migrate(raw: DashboardData): DashboardData {
-  const thisWeek = weekKey(sundayOf(new Date()));
-  const today = todayKey();
-
-  const shifts = raw.shifts.map((s) => ({
-    ...s,
-    week: s.week ?? thisWeek,
-    status: s.status ?? 'published',
-  }));
-
-  const employees = (raw.employees ?? []).map((e) => ({
-    ...e,
-    accessToken: e.accessToken ?? mockAccessToken(e.id),
-  }));
-
-  const checklists = (raw.checklists ?? []).map((c) => {
-    let sections = (c.sections ?? []) as ChecklistSection[];
-    let items = (c.items ?? []).map((i) => ({
-      ...i,
-      description: i.description ?? '',
-      standard: i.standard ?? '',
-      sectionId: (i as ChecklistItem & { sectionId?: string | null }).sectionId ?? null,
-      photos: i.photos ?? {},
-      notes: i.notes ?? {},
-      completedOn: i.completedOn ?? (i.done ? [today] : []),
-      completedBy: i.completedBy ?? {},
-      completedAt: i.completedAt ?? {},
-    }));
-
-    if (!sections.length) {
-      // Persisted data from the flat list: keep every task, grouped into one
-      // section so existing completions and assignments survive. The id is
-      // deterministic so repeated Demo Mode loads keep the same assignment.
-      const section: ChecklistSection = {
-        id: `legacy-${c.id}-section-a`,
-        category: c.title,
-        name: 'Section A',
-        sortOrder: 1,
-        parentSectionId: null,
-        splitAtStaff: null,
-      };
-      sections = [section];
-      items = items.map((item) => ({ ...item, sectionId: section.id }));
-    } else {
-      const sectionIds = new Set(sections.map((section) => section.id));
-      const fallback = topLevelSection(sections);
-      items = items.map((item) =>
-        item.sectionId && sectionIds.has(item.sectionId)
-          ? item
-          : { ...item, sectionId: fallback?.id ?? sections[0].id },
-      );
-    }
-
-    return { ...c, sections, items };
-  });
-
-  // Convert legacy item-level assignments into one section assignment per day.
-  const sectionByItem = new Map<string, string>();
-  for (const list of checklists) {
-    for (const item of list.items) {
-      if (item.sectionId) sectionByItem.set(item.id, item.sectionId);
-    }
-  }
-  const seenAssignments = new Set<string>();
-  const checklistAssignments: ChecklistAssignment[] = [];
-  for (const assignment of raw.checklistAssignments ?? []) {
-    const legacy = assignment as ChecklistAssignment & { itemId?: string };
-    const sectionId = legacy.sectionId ?? (legacy.itemId ? sectionByItem.get(legacy.itemId) : undefined);
-    if (!sectionId) continue;
-    const key = `${sectionId}:${assignment.assignedDate}`;
-    if (seenAssignments.has(key)) continue;
-    seenAssignments.add(key);
-    checklistAssignments.push({
-      id: assignment.id,
-      sectionId,
-      employeeId: assignment.employeeId,
-      assignedDate: assignment.assignedDate,
-    });
-  }
-
-  return {
-    ...raw,
-    employees,
-    shifts,
-    publishedWeeks: raw.publishedWeeks ?? [],
-    checklists,
-    checklistLog: raw.checklistLog ?? {},
-    checklistAssignments,
-  };
-}
-
-function topLevelSection(sections: ChecklistSection[]): ChecklistSection | undefined {
-  return [...sections]
-    .filter((section) => !section.parentSectionId)
-    .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name))[0];
-}
-
-export function loadLocalData(): DashboardData {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return migrate(JSON.parse(raw) as DashboardData);
-  } catch {
-    // fall through to defaults
-  }
-  const initial = defaultData();
-  try {
-    saveLocalData(initial);
-  } catch {
-    // ignore storage quota / private mode errors
-  }
-  return initial;
-}
-
-export function saveLocalData(data: DashboardData): void {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
 }
 
 // ---------------------------------------------------------------------------
@@ -515,7 +343,7 @@ export async function loadSupabaseData(userId: string): Promise<DashboardData> {
   ).sort();
 
   return {
-    onboarding: defaultData().onboarding,
+    onboarding: defaultOnboarding(),
     employees,
     shifts,
     publishedWeeks,
@@ -607,19 +435,13 @@ export async function seedSupabaseChecklist(userId: string): Promise<void> {
 // Hook
 // ---------------------------------------------------------------------------
 
-export type DashboardMode = 'local' | 'supabase';
-
 export function useDashboard() {
-  const { demoMode } = useAuth();
   const { ownerUserId } = useStore();
-  // Start empty rather than with the demo seed: an authenticated user must
-  // never see (or act on) demo employees before their real data arrives.
+  // Start empty rather than with a seed: an authenticated user must never see
+  // (or act on) other people's employees before their real data arrives.
   const [data, setData] = useState<DashboardData>(() => emptyData());
-  const [mode, setMode] = useState<DashboardMode>('local');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-
-  const useSupabase = !demoMode;
 
   // Keep a snapshot of the last synced state so we can diff against it.
   const syncedRef = useRef<DashboardData | null>(null);
@@ -634,21 +456,9 @@ export function useDashboard() {
   useEffect(() => {
     let cancelled = false;
 
-    if (demoMode) {
-      setLoading(false);
-      setMode('local');
-      const local = loadLocalData();
-      dataRef.current = local;
-      setData(local);
-      setError(null);
-      syncedRef.current = null;
-      return;
-    }
-
     dataRef.current = emptyData();
     setData(dataRef.current);
     syncedRef.current = null;
-    setMode('supabase');
     setLoading(true);
     if (!ownerUserId) return;
     setError(null);
@@ -673,11 +483,10 @@ export function useDashboard() {
     return () => {
       cancelled = true;
     };
-  }, [useSupabase, demoMode, ownerUserId]);
+  }, [ownerUserId]);
 
-  // Persist only in Demo Mode — Supabase is the source of truth otherwise.
   const update = (fn: (d: DashboardData) => DashboardData) => {
-    if (!demoMode && (!ownerUserId || loading || !syncedRef.current || error)) {
+    if (!ownerUserId || loading || !syncedRef.current || error) {
       setError('Store data is not ready. Reload before making changes.');
       return;
     }
@@ -686,11 +495,10 @@ export function useDashboard() {
     // identical Supabase writes.
     const previous = dataRef.current;
     const next = fn(previous);
-    if (demoMode) saveLocalData(next);
     dataRef.current = next;
     setData(next);
 
-    if (!demoMode && ownerUserId) {
+    if (ownerUserId) {
       const userId = ownerUserId;
       // Chain onto the previous sync so the diff always starts from the state
       // the last write finished with.
@@ -709,14 +517,14 @@ export function useDashboard() {
   const flush = () => syncChainRef.current;
   const refresh = async () => {
     await flush();
-    if (!demoMode && !ownerUserId) throw new Error('Your store has not loaded.');
-    const loaded = demoMode ? loadLocalData() : await loadSupabaseData(ownerUserId!);
+    if (!ownerUserId) throw new Error('Your store has not loaded.');
+    const loaded = await loadSupabaseData(ownerUserId);
     setError(null);
     setLoading(false);
     dataRef.current = loaded;
-    syncedRef.current = mode === 'supabase' ? loaded : null;
+    syncedRef.current = loaded;
     setData(loaded);
   };
 
-  return { data, update, refresh, flush, mode, loading, error, uid, sundayOf, AVATAR_COLORS };
+  return { data, update, refresh, flush, loading, error, uid, sundayOf, AVATAR_COLORS };
 }
