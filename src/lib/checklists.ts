@@ -117,6 +117,7 @@ export function newChecklistItem(
     label,
     description,
     standard,
+    standardPhotoUrl: '',
     sectionId,
     done: false,
     completedOn: [],

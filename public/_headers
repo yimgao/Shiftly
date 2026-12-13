@@ -1,0 +1,29 @@
+# Cloudflare Pages headers for Shiftly
+
+# Never cache the HTML shell: it carries the social-share meta tags, so a
+# stale copy would hand link-preview scrapers an outdated og:image.
+/*
+  Cache-Control: public, max-age=0, must-revalidate
+  X-Content-Type-Options: nosniff
+
+# Hashed build assets are immutable — cache them hard.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Social share image: long-lived so scrapers keep a warm copy, but the
+# ?v= query on og:image busts it whenever the card is redesigned.
+/og-image.png
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+  Content-Type: image/png
+
+/apple-touch-icon.png
+  Cache-Control: public, max-age=604800
+  Content-Type: image/png
+
+/favicon.svg
+  Cache-Control: public, max-age=604800
+  Content-Type: image/svg+xml
+
+# Employee schedule data must never sit in a shared cache.
+/api/*
+  Cache-Control: no-store
