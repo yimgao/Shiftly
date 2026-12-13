@@ -16,6 +16,8 @@ export type StaffShift = {
   start: string;
   end: string;
   role: string;
+  /** The day is explicitly marked off — no working hours. */
+  off: boolean;
 };
 
 export type StaffChecklistItem = {
@@ -26,6 +28,8 @@ export type StaffChecklistItem = {
   title: string;
   description: string;
   standard: string;
+  /** Manager-authored reference photo showing what "done" looks like. */
+  standardPhotoUrl: string;
   sortOrder: number;
 };
 
@@ -77,6 +81,7 @@ function supabasePortalData(token: string, week: string, date: string): Promise<
       start: str(s.start_time),
       end: str(s.end_time),
       role: str(s.role),
+      off: s.is_off === true || s.is_off === 'true',
     });
 
     const asArray = (value: unknown): JsonRow[] =>
@@ -99,6 +104,7 @@ function supabasePortalData(token: string, week: string, date: string): Promise<
         title: str(i.title),
         description: str(i.description),
         standard: str(i.standard),
+        standardPhotoUrl: str(i.standard_photo_url),
         sortOrder: Number(i.sort_order ?? 0),
       })),
       checklistLogs: asArray(payload.checklist_logs).map((l) => ({

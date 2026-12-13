@@ -20,6 +20,28 @@ function fail(error: { message: string } | null): never {
   throw new DataError(error?.message ?? 'Something went wrong. Please try again.');
 }
 
+/**
+ * Normalizes the two time fields of a shift so the stored row can never
+ * disagree with the `shifts_off_day_consistent` CHECK constraint.
+ *
+ * An off day carries no hours, so both times are stored as NULL. A working
+ * day must carry both times; a blank string is not a valid time and would
+ * otherwise slip past the constraint (which only rejects NULL) and persist a
+ * "working" shift with zero hours.
+ */
+function normalizeTimes(
+  times: { start?: string | null; end?: string | null },
+  off: boolean,
+): { start_time: string | null; end_time: string | null } {
+  if (off) return { start_time: null, end_time: null };
+  const start = (times.start ?? '').trim();
+  const end = (times.end ?? '').trim();
+  if (!start || !end) {
+    throw new DataError('A working shift needs both a start and an end time.');
+  }
+  return { start_time: start, end_time: end };
+}
+
 // ---------------------------------------------------------------------------
 // Team
 // ---------------------------------------------------------------------------
@@ -92,9 +114,12 @@ export async function createShift(
     end: string;
     role: string;
     status: ShiftStatus;
+    off?: boolean;
   },
 ): Promise<Shift> {
   const supabase = client();
+  const off = shift.off === true;
+  const times = normalizeTimes({ start: shift.start, end: shift.end }, off);
   const { data, error } = await supabase
     .from('shifts')
     .insert({
@@ -102,10 +127,13 @@ export async function createShift(
       employee_id: shift.employeeId,
       week: shift.week,
       day_index: shift.day,
-      start_time: shift.start,
-      end_time: shift.end,
+      // An off day carries no times; store NULL so "off" is distinguishable
+      // from a shift that was never filled in.
+      start_time: times.start_time,
+      end_time: times.end_time,
       role: shift.role,
       status: shift.status,
+      is_off: off,
     })
     .select('*')
     .single();
@@ -122,6 +150,7 @@ export async function createShift(
     role: String(row.role ?? ''),
     week: String(row.week),
     status: (row.status as ShiftStatus) ?? 'draft',
+    off: row.is_off === true,
   };
 }
 
@@ -136,6 +165,7 @@ export async function updateShift(
     end: string;
     role: string;
     status: ShiftStatus;
+    off: boolean;
   }>,
 ): Promise<void> {
   const supabase = client();
@@ -147,6 +177,44 @@ export async function updateShift(
   if (patch.end !== undefined) body.end_time = patch.end;
   if (patch.role !== undefined) body.role = patch.role;
   if (patch.status !== undefined) body.status = patch.status;
+  if (patch.off !== undefined) {
+    body.is_off = patch.off;
+    // Switching to "off" clears the times so the two states can never
+    // disagree; switching back to a working shift clears the flag. Only the
+    // times that were actually supplied are rewritten, so a partial patch
+    // cannot wipe the hours of a working shift.
+    if (patch.off) {
+      body.start_time = null;
+      body.end_time = null;
+    } else {
+      if (patch.start !== undefined) body.start_time = patch.start;
+      if (patch.end !== undefined) body.end_time = patch.end;
+    }
+  }
+
+  // A working shift must always carry both times. Blank strings are not
+  // valid times and would pass the CHECK constraint (which only rejects
+  // NULL), so they are rejected here instead of being stored.
+  //
+  // Only times that are part of THIS patch can be judged: a partial patch
+  // (say, only the role changed) must not be rejected because it does not
+  // carry the hours of the stored row. Switching a shift back on from an off
+  // day is different — it needs BOTH times supplied, because the off day
+  // stored NULL for both.
+  const switchingOn = patch.off === false;
+  const touchesTime = patch.start !== undefined || patch.end !== undefined;
+  if (switchingOn || touchesTime) {
+    const startText = typeof patch.start === 'string' ? patch.start.trim() : '';
+    const endText = typeof patch.end === 'string' ? patch.end.trim() : '';
+    const startMissing = switchingOn || patch.start !== undefined ? !startText : false;
+    const endMissing = switchingOn || patch.end !== undefined ? !endText : false;
+    if (startMissing || endMissing) {
+      throw new DataError('A working shift needs both a start and an end time.');
+    }
+    if (body.start_time !== undefined) body.start_time = startText;
+    if (body.end_time !== undefined) body.end_time = endText;
+  }
+
   if (Object.keys(body).length === 0) return;
 
   const { error } = await supabase.from('shifts').update(body).eq('id', shiftId).eq('user_id', userId);
@@ -213,6 +281,7 @@ export async function copyWeek(
     end_time: r.end_time,
     role: r.role,
     status: 'published' as ShiftStatus,
+    is_off: r.is_off === true,
   }));
 
   const { error } = await supabase.from('shifts').insert(inserts);
@@ -308,6 +377,7 @@ export async function createChecklistItem(
     sortOrder: number;
     description: string;
     standard: string;
+    standardPhotoUrl: string;
   },
 ): Promise<ChecklistItem> {
   const supabase = client();
@@ -322,6 +392,7 @@ export async function createChecklistItem(
       sort_order: item.sortOrder,
       description: item.description,
       standard: item.standard,
+      standard_photo_url: item.standardPhotoUrl,
     })
     .select('*')
     .single();
@@ -334,6 +405,7 @@ export async function createChecklistItem(
     label: String(row.title),
     description: String(row.description ?? ''),
     standard: String(row.standard ?? ''),
+    standardPhotoUrl: String(row.standard_photo_url ?? ''),
     sectionId: row.section_id ? String(row.section_id) : null,
     photos: {},
     notes: {},

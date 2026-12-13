@@ -8,6 +8,8 @@ import RecoveryGate from '@/pages/RecoveryGate';
 import { StoreProvider } from '@/lib/store-context';
 import JoinStore from '@/pages/JoinStore';
 import StoreSettings from '@/pages/StoreSettings';
+import Overview from '@/components/dashboard/Overview';
+import Profile from '@/pages/Profile';
 import StaffPortal from '@/pages/StaffPortal';
 import AppLayout from '@/components/dashboard/AppLayout';
 import Schedule from '@/components/dashboard/Schedule';
@@ -39,10 +41,12 @@ export default function App() {
             }
           >
             <Route index element={<Schedule />} />
+            <Route path="overview" element={<Overview />} />
             <Route path="schedule" element={<Schedule />} />
             <Route path="team" element={<Team />} />
             <Route path="checklists" element={<Checklists />} />
             <Route path="quick-start" element={<QuickStart />} />
+            <Route path="profile" element={<Profile />} />
             <Route path="settings" element={<StoreSettings />} />
           </Route>
         </Routes>

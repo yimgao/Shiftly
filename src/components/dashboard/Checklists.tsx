@@ -1,15 +1,22 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode, type FormEvent } from 'react';
-import { CalendarDays, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, GitBranch, Moon, Pencil, Plus, Shuffle, Sunrise, Trash2, X } from 'lucide-react';
+import { CalendarDays, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, GitBranch, ImagePlus, Moon, Pencil, Plus, Shuffle, Sunrise, Trash2, X } from 'lucide-react';
 import { useDashboard, dateKey, todayKey, formatDateLong, formatClock, type Checklist, type ChecklistItem, type ChecklistSection, type Employee } from '@/lib/dashboard';
 import { activeItems, activeSections, childrenOf, eligibleStaff, isSectionSplit, sectionItems, topLevelSections } from '@/lib/checklists';
 import { getSupabase } from '@/lib/supabase';
+import { uploadStandardPhoto } from '@/lib/standard-photo';
 import { useStore } from '@/lib/useStore';
 
 const field = 'mt-1.5 w-full rounded-xl border border-ink-200 bg-white px-3.5 py-2.5 text-sm text-ink-900 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20';
 const primary = 'inline-flex items-center justify-center gap-2 rounded-full bg-brand-900 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-brand-800 disabled:cursor-not-allowed disabled:opacity-50';
 const secondary = 'inline-flex items-center justify-center gap-2 rounded-full border border-ink-200 bg-white px-4 py-2.5 text-sm font-semibold text-ink-700 hover:bg-ink-50 disabled:cursor-not-allowed disabled:opacity-50';
 
-type TaskFields = { id: string; label: string; description: string; standard: string };
+type TaskFields = {
+  id: string;
+  label: string;
+  description: string;
+  standard: string;
+  standardPhotoUrl: string;
+};
 type TaskDraft = TaskFields & { listId: string; sectionId: string; editing: boolean };
 type ChildFields = { id: string; name: string };
 type SectionDraft = {
@@ -43,7 +50,32 @@ function Modal({ title, onClose, busy = false, children }: { title: string; onCl
   </dialog>;
 }
 
-function TaskInputs({ value, onChange, prefix }: { value: TaskFields; onChange: (value: TaskFields) => void; prefix: string }) {
+/**
+ * A task's written standard plus an optional reference photo.
+ *
+ * The photo is what turns an abstract instruction into something the employee
+ * can compare their own work against, so it sits directly under the standard
+ * text rather than behind a separate control.
+ */
+function TaskInputs({
+  value,
+  onChange,
+  prefix,
+  canUpload,
+  uploadBusy,
+  uploadError,
+  onUpload,
+  onRemovePhoto,
+}: {
+  value: TaskFields;
+  onChange: (value: TaskFields) => void;
+  prefix: string;
+  canUpload: boolean;
+  uploadBusy: boolean;
+  uploadError: string;
+  onUpload: (file: File) => void;
+  onRemovePhoto: () => void;
+}) {
   return <div className="space-y-3">
     <label className="block text-sm font-semibold text-ink-800" htmlFor={`${prefix}-name`}>Name
       <input id={`${prefix}-name`} required maxLength={200} value={value.label} onChange={(event) => onChange({ ...value, label: event.target.value })} className={field} placeholder="e.g. Prepare the coffee station" />
@@ -54,6 +86,38 @@ function TaskInputs({ value, onChange, prefix }: { value: TaskFields; onChange: 
     <label className="block text-sm font-semibold text-ink-800" htmlFor={`${prefix}-standard`}>Standard
       <textarea id={`${prefix}-standard`} rows={2} value={value.standard} onChange={(event) => onChange({ ...value, standard: event.target.value })} className={field} placeholder="What does a completed task look like?" />
     </label>
+    <div>
+      <span className="block text-sm font-semibold text-ink-800">Reference photo</span>
+      <p className="mt-1 text-xs text-ink-500">Show the team what a finished task looks like. Employees see this while they work the task.</p>
+      {value.standardPhotoUrl
+        ? <div className="mt-2 flex items-start gap-3">
+            <img
+              src={value.standardPhotoUrl}
+              alt={`Reference for ${value.label || 'this task'}`}
+              className="h-24 w-32 rounded-xl border border-ink-200 object-cover"
+            />
+            <div className="flex flex-col gap-2">
+              <button type="button" disabled={uploadBusy} onClick={onRemovePhoto} className={secondary}>Remove photo</button>
+              {uploadBusy && <span className="text-xs text-ink-500">Uploading…</span>}
+            </div>
+          </div>
+        : <label className={`${secondary} mt-2 cursor-pointer`}>
+            <ImagePlus className="h-4 w-4" aria-hidden="true" />
+            {uploadBusy ? 'Uploading…' : 'Upload reference photo'}
+            <input
+              type="file"
+              accept="image/*"
+              className="sr-only"
+              disabled={!canUpload || uploadBusy}
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                event.target.value = '';
+                if (file) onUpload(file);
+              }}
+            />
+          </label>}
+      {uploadError && <p role="alert" className="mt-2 text-sm text-coral-600">{uploadError}</p>}
+    </div>
   </div>;
 }
 
@@ -69,6 +133,8 @@ export default function Checklists() {
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState('');
   const [failure, setFailure] = useState('');
+  const [standardUploadBusy, setStandardUploadBusy] = useState(false);
+  const [standardUploadError, setStandardUploadError] = useState('');
   useEffect(() => {
     if (!initialized.current && data.checklists.length) {
       setOpenId(data.checklists[0].id);
@@ -216,6 +282,7 @@ export default function Checklists() {
       label: item?.label ?? '',
       description: item?.description ?? '',
       standard: item?.standard ?? '',
+      standardPhotoUrl: item?.standardPhotoUrl ?? '',
     });
   };
 
@@ -234,6 +301,7 @@ export default function Checklists() {
             label: '',
             description: '',
             standard: '',
+            standardPhotoUrl: '',
             sectionId: taskDraft.sectionId,
             done: false,
             completedOn: [],
@@ -245,6 +313,7 @@ export default function Checklists() {
           label: taskDraft.label.trim(),
           description: taskDraft.description.trim(),
           standard: taskDraft.standard.trim(),
+          standardPhotoUrl: taskDraft.standardPhotoUrl,
           sectionId: taskDraft.sectionId,
         };
         const items = previous
@@ -255,6 +324,39 @@ export default function Checklists() {
       await flush();
       setTaskDraft(null);
     }, 'Task saved.');
+  };
+
+  /**
+   * Upload a reference photo for the task being edited.
+   *
+   * The upload ticket is minted against a persisted checklist_items row, so a
+   * task that has never been saved has nothing to attach a photo to yet. Say
+   * so plainly instead of failing with an opaque storage error.
+   */
+  const uploadTaskStandardPhoto = async (file: File) => {
+    if (!taskDraft || standardUploadBusy) return;
+    setStandardUploadError('');
+    const existing = data.checklists
+      .flatMap((list) => list.items)
+      .find((item) => item.id === taskDraft.id);
+    if (!existing) {
+      setStandardUploadError('Save the task first, then add its reference photo.');
+      return;
+    }
+    setStandardUploadBusy(true);
+    try {
+      const url = await uploadStandardPhoto(existing.id, file);
+      setTaskDraft((draft) => (draft ? { ...draft, standardPhotoUrl: url } : draft));
+    } catch (cause) {
+      setStandardUploadError(cause instanceof Error ? cause.message : 'Could not upload the photo. Try again.');
+    } finally {
+      setStandardUploadBusy(false);
+    }
+  };
+
+  const removeTaskStandardPhoto = () => {
+    setStandardUploadError('');
+    setTaskDraft((draft) => (draft ? { ...draft, standardPhotoUrl: '' } : draft));
   };
 
   const removeTask = (list: Checklist, item: ChecklistItem) => {
@@ -312,6 +414,14 @@ export default function Checklists() {
     return <>
       <p className="mt-2 whitespace-pre-wrap break-words text-sm text-ink-600"><span className="font-semibold text-ink-700">Description: </span>{item.description || 'No description yet.'}</p>
       <p className="mt-1 whitespace-pre-wrap break-words text-sm text-ink-600"><span className="font-semibold text-ink-700">Standard: </span>{item.standard || 'No standard yet.'}</p>
+      {item.standardPhotoUrl && <button
+        type="button"
+        onClick={() => setPhoto({ url: item.standardPhotoUrl, label: item.label })}
+        className="mt-2 overflow-hidden rounded-xl border border-ink-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-600"
+        aria-label={`View reference photo for ${item.label}`}
+      >
+        <img src={item.standardPhotoUrl} alt={`Reference for ${item.label}`} className="h-20 w-28 object-cover" loading="lazy" />
+      </button>}
       <div className="mt-3">
         {done
           ? <p className="flex items-start gap-1.5 text-xs font-semibold text-brand-700"><CheckCircle2 className="h-4 w-4 shrink-0" /><span>Completed by {item.completedBy?.[selectedDate] || 'staff'}{item.completedAt?.[selectedDate] && ` · ${formatClock(item.completedAt[selectedDate])}`}</span></p>
@@ -478,7 +588,16 @@ export default function Checklists() {
     {taskDraft && <Modal title={taskDraft.editing ? 'Edit task' : 'Add task'} busy={busy} onClose={() => setTaskDraft(null)}>
       <form onSubmit={saveTask}>
         <fieldset disabled={busy} className="space-y-5">
-          <TaskInputs value={taskDraft} prefix="task" onChange={(value) => setTaskDraft({ ...taskDraft, ...value })} />
+          <TaskInputs
+            value={taskDraft}
+            prefix="task"
+            onChange={(value) => setTaskDraft({ ...taskDraft, ...value })}
+            canUpload
+            uploadBusy={standardUploadBusy}
+            uploadError={standardUploadError}
+            onUpload={(file) => void uploadTaskStandardPhoto(file)}
+            onRemovePhoto={removeTaskStandardPhoto}
+          />
         </fieldset>
         {failure && <p role="alert" className="mt-4 rounded-xl bg-coral-50 p-3 text-sm text-coral-700">{failure}</p>}
         <div className="mt-6 flex justify-end gap-3"><button type="button" disabled={busy} onClick={() => setTaskDraft(null)} className={secondary}>Cancel</button><button type="submit" disabled={busy} className={primary}>{busy ? 'Saving…' : taskDraft.editing ? 'Save changes' : 'Add task'}</button></div>

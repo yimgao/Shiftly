@@ -7,12 +7,19 @@ import { defaultChecklistData } from '@/lib/checklists';
 export type Shift = {
   id: string;
   employeeId: string;
-  day: number; // 0 = Monday
+  day: number; // 0 = Sunday
   start: string; // "09:00"
   end: string; // "17:00"
   role: string;
-  week: string; // ISO date (Monday) of the week this shift belongs to
+  week: string; // ISO date (Sunday) of the week this shift belongs to
   status: ShiftStatus;
+  /**
+   * True when the manager explicitly marked this day as "off" for the
+   * employee. An off day is real schedule data — it is not the same as the
+   * employee simply having no row yet — so it is stored with empty start/end
+   * times and counted as zero hours.
+   */
+  off?: boolean;
 };
 
 export type ShiftStatus = 'draft' | 'published';
@@ -42,6 +49,8 @@ export type ChecklistItem = {
   label: string;
   description: string;
   standard: string;
+  /** Manager-authored reference photo showing what "done" looks like. */
+  standardPhotoUrl: string;
   sectionId: string | null;
   photos: Record<string, string>;
   notes: Record<string, string>;
@@ -231,6 +240,7 @@ function toShifts(rows: SupabaseRow[]): Shift[] {
     role: asString(r.role),
     week: asString(r.week),
     status: (asString(r.status, 'draft') as ShiftStatus),
+    off: r.is_off === true,
   }));
 }
 
@@ -319,6 +329,7 @@ export async function loadSupabaseData(userId: string): Promise<DashboardData> {
           label: asString(r.title),
           description: asString(r.description),
           standard: asString(r.standard),
+          standardPhotoUrl: asString(r.standard_photo_url),
           sectionId: asString(r.section_id) || null,
           photos,
           notes,
@@ -424,6 +435,7 @@ export async function seedSupabaseChecklist(userId: string): Promise<void> {
         title: item.label,
         description: item.description,
         standard: item.standard,
+        standardPhotoUrl: item.standardPhotoUrl,
         sort_order: index + 1,
       })),
     );

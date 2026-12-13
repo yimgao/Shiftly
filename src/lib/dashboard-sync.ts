@@ -98,6 +98,7 @@ async function syncShifts(
         end: shift.end,
         role: shift.role,
         status: shift.status,
+        off: shift.off,
       });
       shift.id = created.id;
       continue;
@@ -109,7 +110,8 @@ async function syncShifts(
       before.start !== shift.start ||
       before.end !== shift.end ||
       before.role !== shift.role ||
-      before.status !== shift.status;
+      before.status !== shift.status ||
+      Boolean(before.off) !== Boolean(shift.off);
 
     if (changed) {
       await updateShift(userId, shift.id, {
@@ -120,6 +122,7 @@ async function syncShifts(
         end: shift.end,
         role: shift.role,
         status: shift.status,
+        off: Boolean(shift.off),
       });
     }
   }
@@ -209,6 +212,7 @@ async function syncChecklists(
           sortOrder: index + 1,
           description: item.description,
           standard: item.standard,
+          standardPhotoUrl: item.standardPhotoUrl,
         });
         item.id = created.id;
         continue;
@@ -218,12 +222,14 @@ async function syncChecklists(
         previous.label !== item.label ||
         previous.description !== item.description ||
         previous.standard !== item.standard ||
+        previous.standardPhotoUrl !== item.standardPhotoUrl ||
         previous.sectionId !== item.sectionId
       ) {
         const { error } = await getSupabase()!.from('checklist_items').update({
           title: item.label,
           description: item.description,
           standard: item.standard,
+          standard_photo_url: item.standardPhotoUrl,
           section_id: item.sectionId,
         }).eq('id', item.id).eq('user_id', userId);
         if (error) throw new Error(error.message);

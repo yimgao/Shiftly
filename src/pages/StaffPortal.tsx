@@ -306,14 +306,24 @@ function StaffPortalContent({ token }: { token: string }) {
                         {shifts.map((s) => (
                           <div
                             key={s.id}
-                            className="flex items-center justify-between rounded-xl bg-ink-900/50 px-3.5 py-2.5"
+                            className={`flex items-center justify-between rounded-xl px-3.5 py-2.5 ${
+                              s.off ? 'bg-white/5' : 'bg-ink-900/50'
+                            }`}
                           >
                             <div className="flex items-center gap-2.5">
-                              <span className="h-8 w-1 rounded-full bg-brand-500" />
+                              <span
+                                className={`h-8 w-1 rounded-full ${
+                                  s.off ? 'bg-ink-600' : 'bg-brand-500'
+                                }`}
+                              />
                               <div>
-                                <p className="text-sm font-bold">
-                                  {formatTime12(s.start)} – {formatTime12(s.end)}
-                                </p>
+                                {s.off ? (
+                                  <p className="text-sm font-bold text-ink-300">Day off</p>
+                                ) : (
+                                  <p className="text-sm font-bold">
+                                    {formatTime12(s.start)} – {formatTime12(s.end)}
+                                  </p>
+                                )}
                                 <p className="text-[11px] text-ink-400">{s.role}</p>
                               </div>
                             </div>
@@ -321,7 +331,7 @@ function StaffPortalContent({ token }: { token: string }) {
                         ))}
                       </div>
                     ) : (
-                      <p className="mt-3 text-xs text-ink-500">No shift scheduled</p>
+                      <p className="mt-3 text-xs text-ink-500">Day off — no shift scheduled</p>
                     )}
                   </div>
                 );
@@ -562,6 +572,16 @@ function AssignedTask({ item, log, token, date, onRefresh }: AssignedTaskProps) 
           <div className="mt-3 rounded-xl border border-brand-500/30 bg-brand-500/10 p-3">
             <p className="text-xs font-bold text-brand-200">Required standard</p>
             <p className="mt-1 whitespace-pre-wrap break-words text-sm leading-relaxed text-ink-200">{item.standard || 'Complete the task as instructed by your manager.'}</p>
+            {item.standardPhotoUrl && (
+              <figure className="mt-3">
+                <img
+                  src={item.standardPhotoUrl}
+                  alt={`How ${item.title} should look when finished`}
+                  className="max-h-72 w-full rounded-lg border border-white/10 bg-ink-900 object-contain"
+                />
+                <figcaption className="mt-1.5 text-xs text-ink-300">Example of a finished {item.title.toLowerCase()}.</figcaption>
+              </figure>
+            )}
           </div>
         </section>
         <section aria-labelledby={`${panelId}-proof`}>

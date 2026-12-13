@@ -12,6 +12,7 @@ import {
 import { useDashboard, weekKey, weekNumber, formatDateShort, type Shift } from '@/lib/dashboard';
 import { useSearch } from '@/lib/useSearch';
 import { matchesEmployee } from '@/lib/searchUtils';
+import { loadByEmployee, sortEmployeesByLoad } from '@/lib/schedule-sort';
 
 // Day labels are ordered to match the database's day_index, which counts from
 // Sunday (0) through Saturday (6).
@@ -25,6 +26,7 @@ function fmtTime(t: string): string {
 }
 
 function shiftHours(s: Shift): string {
+  if (s.off) return 'Off';
   const [sh, sm] = s.start.split(':').map(Number);
   const [eh, em] = s.end.split(':').map(Number);
   const mins = eh * 60 + em - (sh * 60 + sm);
@@ -37,6 +39,7 @@ function shiftHours(s: Shift): string {
 
 /** Total scheduled hours for one shift, as a number. */
 function shiftHoursValue(s: Shift): number {
+  if (s.off) return 0;
   const [sh, sm] = s.start.split(':').map(Number);
   const [eh, em] = s.end.split(':').map(Number);
   return (eh * 60 + em - (sh * 60 + sm)) / 60;
@@ -55,6 +58,8 @@ type Draft = {
   end: string;
   role: string;
   shiftId: string | null;
+  /** The day is explicitly marked off — no working hours. */
+  off: boolean;
 };
 
 export default function Schedule() {
@@ -88,10 +93,24 @@ export default function Schedule() {
     [data.shifts, key]
   );
 
-  const visibleEmployees = useMemo(
-    () => data.employees.filter((e) => matchesEmployee(e, query)),
-    [data.employees, query]
-  );
+  /**
+   * Rows are ordered by the load each employee carries in the week on screen:
+   * most hours first, and anyone with no schedule at the bottom. Employees
+   * with identical load keep their existing order, so the grid never
+   * reshuffles under the manager's cursor.
+   */
+  const visibleEmployees = useMemo(() => {
+    const matched = data.employees.filter((e) => matchesEmployee(e, query));
+    const loads = loadByEmployee(
+      weekShifts.map((s) => ({
+        employeeId: s.employeeId,
+        day: s.day,
+        minutes: Math.round(shiftHoursValue(s) * 60),
+        off: s.off,
+      }))
+    );
+    return sortEmployeesByLoad(matched, loads);
+  }, [data.employees, query, weekShifts]);
 
   // Keep the selected day chip visible on narrow screens, where the 7-day
   // strip scrolls horizontally and later days would otherwise sit off-screen.
@@ -120,6 +139,7 @@ export default function Schedule() {
       end: existing?.end ?? '17:00',
       role: existing?.role ?? emp?.role ?? 'Team Member',
       shiftId: existing?.id ?? null,
+      off: existing?.off ?? false,
     });
   };
 
@@ -129,18 +149,30 @@ export default function Schedule() {
       let shifts = [...d.shifts];
       if (draft.shiftId) {
         shifts = shifts.map((s) =>
-          s.id === draft.shiftId ? { ...s, ...draft, id: s.id, week: key } : s
+          s.id === draft.shiftId
+            ? {
+                ...s,
+                ...draft,
+                id: s.id,
+                week: key,
+                // An off day never carries hours, so the two states can never
+                // disagree in the stored data.
+                start: draft.off ? '' : draft.start,
+                end: draft.off ? '' : draft.end,
+              }
+            : s
         );
       } else {
         shifts.push({
           id: uid(),
           employeeId: draft.employeeId,
           day: draft.day,
-          start: draft.start,
-          end: draft.end,
+          start: draft.off ? '' : draft.start,
+          end: draft.off ? '' : draft.end,
           role: draft.role,
           week: key,
           status: 'draft',
+          off: draft.off,
         });
       }
       return {
@@ -400,14 +432,27 @@ export default function Schedule() {
                         <button
                           key={shift.id ?? `${shift.employeeId}-${shift.start}-${shift.end}`}
                           onClick={() => openCell(emp.id, mobileDay)}
-                          className="rounded-xl border border-brand-200 bg-brand-50 px-3 py-2 text-left transition hover:border-brand-400"
+                          className={`rounded-xl border px-3 py-2 text-left transition ${
+                            shift.off
+                              ? 'border-ink-100 bg-ink-50 hover:border-brand-300'
+                              : 'border-brand-200 bg-brand-50 hover:border-brand-400'
+                          }`}
                         >
-                          <span className="block text-xs font-bold text-brand-800">
-                            {fmtTime(shift.start)} – {fmtTime(shift.end)}
-                          </span>
-                          <span className="block text-[11px] text-brand-500">
-                            {shift.role} · {shiftHours(shift)}
-                          </span>
+                          {shift.off ? (
+                            <>
+                              <span className="block text-xs font-bold text-ink-500">Off</span>
+                              <span className="block text-[11px] text-ink-400">{shift.role}</span>
+                            </>
+                          ) : (
+                            <>
+                              <span className="block text-xs font-bold text-brand-800">
+                                {fmtTime(shift.start)} – {fmtTime(shift.end)}
+                              </span>
+                              <span className="block text-[11px] text-brand-500">
+                                {shift.role} · {shiftHours(shift)}
+                              </span>
+                            </>
+                          )}
                         </button>
                       ))}
                     </div>
@@ -415,9 +460,9 @@ export default function Schedule() {
                     <button
                       onClick={() => openCell(emp.id, mobileDay)}
                       aria-label={`Add shift for ${emp.name} on ${DAYS[mobileDay]}`}
-                      className="h-10 w-10 flex-shrink-0 rounded-xl border border-dashed border-ink-200 text-ink-300 transition hover:border-brand-400 hover:text-brand-600"
+                      className="h-10 w-24 flex-shrink-0 rounded-xl border border-dashed border-ink-200 text-xs font-semibold text-ink-300 transition hover:border-brand-400 hover:text-brand-600"
                     >
-                      +
+                      Off
                     </button>
                   )}
                 </div>
@@ -516,14 +561,29 @@ export default function Schedule() {
                                 <button
                                   key={s.id ?? `${s.employeeId}-${s.start}-${s.end}`}
                                   onClick={() => openCell(emp.id, day)}
-                                  className="w-full rounded-xl border border-brand-200 bg-brand-50 px-2 py-2 text-left text-xs transition hover:border-brand-400"
+                                  className={`w-full rounded-xl border px-2 py-2 text-left text-xs transition ${
+                                    s.off
+                                      ? 'border-ink-100 bg-ink-50 text-ink-400 hover:border-brand-300 hover:bg-brand-50/50'
+                                      : 'border-brand-200 bg-brand-50 hover:border-brand-400'
+                                  }`}
                                 >
-                                  <span className="block font-bold text-brand-800">
-                                    {fmtTime(s.start)} – {fmtTime(s.end)}
-                                  </span>
-                                  <span className="block text-[11px] text-brand-500">
-                                    {s.role} · {shiftHours(s)}
-                                  </span>
+                                  {s.off ? (
+                                    <>
+                                      <span className="block font-bold text-ink-500">Off</span>
+                                      <span className="block text-[11px] text-ink-400">
+                                        {s.role}
+                                      </span>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <span className="block font-bold text-brand-800">
+                                        {fmtTime(s.start)} – {fmtTime(s.end)}
+                                      </span>
+                                      <span className="block text-[11px] text-brand-500">
+                                        {s.role} · {shiftHours(s)}
+                                      </span>
+                                    </>
+                                  )}
                                 </button>
                               ))}
                             </div>
@@ -531,9 +591,9 @@ export default function Schedule() {
                             <button
                               onClick={() => openCell(emp.id, day)}
                               aria-label={`Add shift for ${emp.name} on ${DAYS[day]}`}
-                              className="h-16 w-full rounded-xl border border-dashed border-ink-100 text-xs text-ink-300 transition hover:border-brand-300 hover:bg-brand-50/50"
+                              className="h-16 w-full rounded-xl border border-dashed border-ink-100 text-xs font-semibold text-ink-300 transition hover:border-brand-300 hover:bg-brand-50/50 hover:text-brand-600"
                             >
-                              +
+                              Off
                             </button>
                           )}
                         </td>
@@ -607,7 +667,53 @@ export default function Schedule() {
                 </select>
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <button
+                type="button"
+                onClick={() =>
+                  setDraft((p) =>
+                    p
+                      ? {
+                          ...p,
+                          off: !p.off,
+                          start: p.off ? '09:00' : p.start,
+                          end: p.off ? '17:00' : p.end,
+                        }
+                      : p
+                  )
+                }
+                aria-pressed={draft.off}
+                className={`flex w-full items-center justify-between rounded-xl border px-3.5 py-3 text-left transition ${
+                  draft.off
+                    ? 'border-brand-500 bg-brand-50 ring-2 ring-brand-500/20'
+                    : 'border-ink-200 hover:border-brand-300 hover:bg-brand-50/40'
+                }`}
+              >
+                <span>
+                  <span className="block text-sm font-semibold text-ink-800">
+                    {draft.off ? 'Day off' : 'Working'}
+                  </span>
+                  <span className="block text-xs text-ink-400">
+                    {draft.off
+                      ? 'No hours scheduled for this day.'
+                      : 'This day is scheduled with hours.'}
+                  </span>
+                </span>
+                <span
+                  className={`relative h-6 w-11 flex-shrink-0 rounded-full transition ${
+                    draft.off ? 'bg-brand-600' : 'bg-ink-200'
+                  }`}
+                >
+                  <span
+                    className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition ${
+                      draft.off ? 'left-[22px]' : 'left-0.5'
+                    }`}
+                  />
+                </span>
+              </button>
+
+              <div
+                className={`grid grid-cols-2 gap-4 ${draft.off ? 'pointer-events-none opacity-40' : ''}`}
+              >
                 <div>
                   <label className="mb-1.5 block text-sm font-semibold text-ink-800">
                     Start time
@@ -615,6 +721,7 @@ export default function Schedule() {
                   <input
                     type="time"
                     value={draft.start}
+                    disabled={draft.off}
                     onChange={(e) =>
                       setDraft((p) => (p ? { ...p, start: e.target.value } : p))
                     }
@@ -626,7 +733,10 @@ export default function Schedule() {
                   <input
                     type="time"
                     value={draft.end}
-                    onChange={(e) => setDraft((p) => (p ? { ...p, end: e.target.value } : p))}
+                    disabled={draft.off}
+                    onChange={(e) =>
+                      setDraft((p) => (p ? { ...p, end: e.target.value } : p))
+                    }
                     className="w-full rounded-xl border border-ink-200 px-3.5 py-2.5 text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
                   />
                 </div>

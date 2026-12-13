@@ -85,10 +85,10 @@ export default function StoreSettings() {
     } catch (err) { setError(err instanceof Error ? err.message : 'Could not remove manager.'); }
     finally { setBusy(false); }
   };
-  if (role !== 'owner') return <section className="rounded-2xl border border-ink-100 bg-white p-6 shadow-card"><h1 className="font-display text-2xl font-bold">Store access</h1><p className="mt-3 text-sm text-ink-600">Only the store owner can invite or remove managers. Ask your owner to manage access.</p></section>;
+  if (role !== 'owner') return <section className="rounded-2xl border border-ink-100 bg-white p-6 shadow-card"><h1 className="font-display text-2xl font-bold">Store settings</h1><p className="mt-3 text-sm text-ink-600">Only the store owner can change the store name or manage members. Your own stores are listed in <a href="/app/profile" className="font-semibold text-brand-700">Profile</a>.</p></section>;
   const invitationUrl = invitation ? `${window.location.origin}/join?token=${encodeURIComponent(invitation.token)}` : '';
   return <div className="mx-auto max-w-3xl space-y-6">
-    <header><h1 className="font-display text-2xl font-bold text-ink-900">Store access</h1><p className="mt-2 text-sm text-ink-500">Separate accounts. One shared team, schedule, and set of checklists.</p></header>
+    <header><h1 className="font-display text-2xl font-bold text-ink-900">Store settings</h1><p className="mt-2 text-sm text-ink-500">Manage <span className="font-semibold text-ink-700">{activeStore?.name ?? 'this store'}</span> — its name and who can access it.</p></header>
     {(error || storeError) && <p role="alert" className="rounded-xl bg-coral-50 p-4 text-sm text-coral-700">{error || storeError}</p>}
     {message && <p role="status" className="rounded-xl bg-brand-50 p-4 text-sm text-brand-700">{message}</p>}
     <section className="rounded-2xl border border-ink-100 bg-white p-6 shadow-card">
