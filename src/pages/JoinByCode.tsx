@@ -1,0 +1,155 @@
+import { useState, type FormEvent } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { ArrowRight, KeyRound } from 'lucide-react';
+import { useAuth } from '@/lib/useAuth';
+import { useStore } from '@/lib/useStore';
+import {
+  acceptInvitationByCode,
+  invitationErrorMessage,
+  isValidShortCode,
+  lookupInvitation,
+  normalizeShortCode,
+  SHORT_CODE_LENGTH,
+  type InvitationPreview,
+} from '@/lib/invitations';
+
+/**
+ * Enter an invitation code.
+ *
+ * Two audiences land here:
+ *  - a signed-in person who was given a 6-character code to type in, and
+ *  - a signed-out person who follows /join-code from a shared link.
+ *
+ * The code only resolves for the account whose email the invitation was sent
+ * to; the server enforces that, so there is nothing to guess here.
+ */
+export default function JoinByCode() {
+  const { user, loading: authLoading } = useAuth();
+  const { refreshStore } = useStore();
+  const navigate = useNavigate();
+  const [code, setCode] = useState('');
+  const [preview, setPreview] = useState<InvitationPreview | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const canSubmit = isValidShortCode(code);
+
+  const previewCode = async (event: FormEvent) => {
+    event.preventDefault();
+    if (busy || !canSubmit) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const found = await lookupInvitation(code);
+      if (!found) throw new Error('invalid_or_expired_invitation');
+      setPreview(found);
+    } catch (err) {
+      setPreview(null);
+      setError(invitationErrorMessage(err, 'Could not look up that code.'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const accept = async () => {
+    if (busy || !preview) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await acceptInvitationByCode(preview.short_code ?? code);
+      // Re-read the membership list so the new store appears in the switcher.
+      await refreshStore();
+      navigate('/app/team', { replace: true });
+    } catch (err) {
+      setError(invitationErrorMessage(err, 'Could not accept this invitation.'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <main className="min-h-screen bg-ink-50 px-4 py-16 font-sans text-ink-800">
+      <section className="mx-auto max-w-lg rounded-2xl border border-ink-100 bg-white p-6 shadow-card sm:p-8">
+        <Link to="/" className="font-display text-xl font-bold text-brand-900">Shiftly</Link>
+        <h1 className="mt-8 font-display text-2xl font-bold">Enter your invitation code</h1>
+        <p className="mt-3 text-sm text-ink-600">
+          Your store owner gave you a {SHORT_CODE_LENGTH}-character code. Type it below to see the store
+          you are joining.
+        </p>
+
+        <form onSubmit={(event) => void previewCode(event)} className="mt-6 space-y-3">
+          <label htmlFor="invite-code" className="block text-sm font-semibold">Invitation code</label>
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <input
+              id="invite-code"
+              type="text"
+              inputMode="text"
+              autoComplete="one-time-code"
+              spellCheck={false}
+              maxLength={SHORT_CODE_LENGTH}
+              value={code}
+              onChange={(event) => setCode(normalizeShortCode(event.target.value))}
+              placeholder="e.g. K7QM3P"
+              disabled={busy}
+              aria-describedby={error ? 'invite-code-error' : undefined}
+              className="min-w-0 flex-1 rounded-xl border border-ink-200 px-3 py-2 text-center font-mono text-lg tracking-[0.3em] uppercase outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 sm:text-left"
+            />
+            <button
+              type="submit"
+              disabled={busy || !canSubmit}
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-700 disabled:opacity-50"
+            >
+              <KeyRound className="h-4 w-4" aria-hidden="true" />
+              {busy ? 'Checking…' : 'Find store'}
+            </button>
+          </div>
+          <p className="text-xs text-ink-500">
+            {SHORT_CODE_LENGTH} characters. The letter O and the number 0 are not used.
+          </p>
+        </form>
+
+        {error && (
+          <p id="invite-code-error" role="alert" className="mt-5 rounded-xl bg-coral-50 p-4 text-sm text-coral-700">
+            {error}
+          </p>
+        )}
+
+        {preview && (
+          <div className="mt-6 rounded-xl border border-ink-100 bg-ink-50 p-4">
+            <p className="text-xs font-semibold uppercase tracking-wide text-ink-500">You are joining</p>
+            <p className="mt-1 font-display text-lg font-bold">{preview.store_name}</p>
+            <p className="mt-1 text-sm text-ink-600">
+              Owned by {preview.owner_name} · expires {new Date(preview.expires_at).toLocaleString()}
+            </p>
+            {preview.already_member ? (
+              <p className="mt-4 text-sm text-ink-600">
+                You already have access to this store. Find it in the store switcher at the top of the app.
+              </p>
+            ) : (
+              <button
+                type="button"
+                onClick={() => void accept()}
+                disabled={busy}
+                className="mt-4 inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-700 disabled:opacity-50"
+              >
+                Join {preview.store_name}
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+        )}
+
+        <p className="mt-6 text-sm text-ink-500">
+          Have the full invitation link instead?{' '}
+          <Link to="/join" className="font-semibold text-brand-700">Open the invitation</Link>
+        </p>
+        {authLoading && <p className="mt-2 text-xs text-ink-400">Checking your account…</p>}
+        {!authLoading && !user && (
+          <p className="mt-2 text-xs text-ink-400">
+            You need to be signed in with the invited email address to use a code.
+          </p>
+        )}
+      </section>
+    </main>
+  );
+}

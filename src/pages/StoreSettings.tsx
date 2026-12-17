@@ -4,7 +4,7 @@ import { useStore } from '@/lib/useStore';
 import { getSupabase } from '@/lib/supabase';
 
 type Member = { user_id: string; email: string; role: 'owner' | 'manager' };
-type Invitation = { token: string; email: string; expires_at: string };
+type Invitation = { token: string; email: string; expires_at: string; short_code: string | null };
 const button = 'rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-700 disabled:opacity-50';
 
 export default function StoreSettings() {
@@ -67,7 +67,9 @@ export default function StoreSettings() {
       const row = Array.isArray(result.data) ? result.data[0] : result.data;
       if (!row?.token || !row.email || !row.expires_at) throw new Error('The invitation response was incomplete. Please retry.');
       setInvitation(row as Invitation);
-      setMessage('Invitation created. Copy the link and send it privately to the invited email. No email has been sent.');
+      setMessage(row.short_code
+        ? 'Invitation created. Share the short code or the private link with the invited email. No email has been sent.'
+        : 'Invitation created. Copy the link and send it privately to the invited email. No email has been sent.');
     } catch (err) { setError(err instanceof Error ? err.message : 'Could not create invitation.'); }
     finally { setBusy(false); }
   };
@@ -98,7 +100,17 @@ export default function StoreSettings() {
     <section className="rounded-2xl border border-ink-100 bg-white p-6 shadow-card">
       <h2 className="font-display text-lg font-bold">Invite a manager</h2><p className="mt-2 text-sm text-ink-500">Managers can edit shared store data, but cannot manage account access. Invitations are tied to the recipient’s email.</p>
       <form onSubmit={(event) => void createInvitation(event)} className="mt-5 space-y-3"><label htmlFor="manager-email" className="block text-sm font-semibold">Manager email</label><div className="flex flex-col gap-3 sm:flex-row"><input id="manager-email" type="email" required autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="manager@example.com" disabled={busy} className="min-w-0 flex-1 rounded-xl border border-ink-200 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15"/><button disabled={busy || loading || storeLoading || !!storeError} className={button}>{busy ? 'Working…' : 'Create invitation'}</button></div></form>
-      {invitation && <div className="mt-5 rounded-xl bg-ink-50 p-4"><p className="break-words text-sm">For {invitation.email} · expires {new Date(invitation.expires_at).toLocaleString()}</p><label htmlFor="invitation-url" className="mt-3 block text-xs font-semibold">Private invitation link</label><input id="invitation-url" readOnly value={invitationUrl} onFocus={(event) => event.target.select()} className="mt-1 w-full min-w-0 rounded-lg border border-ink-200 bg-white p-2 text-sm"/><button type="button" onClick={() => void (navigator.clipboard ? navigator.clipboard.writeText(invitationUrl) : Promise.reject(new Error('Clipboard unavailable'))).then(() => setMessage('Invitation link copied.')).catch(() => setMessage('Select the invitation link above and copy it manually.'))} className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-brand-700"><Copy className="h-4 w-4"/>Copy link</button></div>}
+      {invitation && <div className="mt-5 rounded-xl bg-ink-50 p-4">
+        <p className="break-words text-sm">For {invitation.email} · expires {new Date(invitation.expires_at).toLocaleString()}</p>
+        {invitation.short_code && <div className="mt-4">
+          <label htmlFor="invitation-code" className="block text-xs font-semibold">Short code</label>
+          <div className="mt-1 flex flex-wrap items-center gap-3">
+            <input id="invitation-code" readOnly value={invitation.short_code} onFocus={(event) => event.target.select()} className="w-32 rounded-lg border border-ink-200 bg-white p-2 text-center font-mono text-lg tracking-[0.25em] uppercase"/>
+            <button type="button" onClick={() => void (navigator.clipboard ? navigator.clipboard.writeText(invitation.short_code ?? '') : Promise.reject(new Error('Clipboard unavailable'))).then(() => setMessage('Short code copied.')).catch(() => setMessage('Select the short code above and copy it manually.'))} className="inline-flex items-center gap-2 text-sm font-semibold text-brand-700"><Copy className="h-4 w-4"/>Copy code</button>
+          </div>
+          <p className="mt-2 text-xs text-ink-500">Your manager can type this code at <span className="font-semibold">/join-code</span>. It only works for the invited email address.</p>
+        </div>}
+        <label htmlFor="invitation-url" className="mt-4 block text-xs font-semibold">Private invitation link</label><input id="invitation-url" readOnly value={invitationUrl} onFocus={(event) => event.target.select()} className="mt-1 w-full min-w-0 rounded-lg border border-ink-200 bg-white p-2 text-sm"/><button type="button" onClick={() => void (navigator.clipboard ? navigator.clipboard.writeText(invitationUrl) : Promise.reject(new Error('Clipboard unavailable'))).then(() => setMessage('Invitation link copied.')).catch(() => setMessage('Select the invitation link above and copy it manually.'))} className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-brand-700"><Copy className="h-4 w-4"/>Copy link</button></div>}
     </section>
     <section className="rounded-2xl border border-ink-100 bg-white p-6 shadow-card"><div className="flex items-center gap-2"><Users className="h-5 w-5 text-brand-600"/><h2 className="font-display text-lg font-bold">Store members</h2><button disabled={busy || loading} className="ml-auto text-sm text-brand-700" onClick={() => { setError(null); setLoading(true); void loadMembers().catch((err: Error) => setError(err.message)).finally(() => setLoading(false)); }}>Refresh</button></div>
       {loading ? <p className="mt-4 text-sm" role="status">Loading members…</p> : <ul className="mt-4 divide-y divide-ink-100">{members.map((member) => <li key={member.user_id} className="flex flex-wrap items-center gap-3 py-4"><div className="min-w-0 flex-1"><p className="break-words text-sm font-semibold">{member.email}</p><p className="text-xs capitalize text-ink-500">{member.role}</p></div>{member.role === 'manager' && (removeId === member.user_id ? <div className="flex flex-wrap items-center gap-3"><span className="text-xs text-ink-600">Remove access?</span><button disabled={busy} onClick={() => void remove(member.user_id)} className="text-sm font-semibold text-coral-700">Confirm removal</button><button disabled={busy} onClick={() => setRemoveId(null)} className="text-sm text-ink-500">Cancel</button></div> : <button disabled={busy} onClick={() => setRemoveId(member.user_id)} className="text-sm font-semibold text-coral-700">Remove</button>)}</li>)}</ul>}

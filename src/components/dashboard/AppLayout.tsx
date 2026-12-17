@@ -22,6 +22,7 @@ import { SearchProvider } from '@/lib/search';
 import { useSearch } from '@/lib/useSearch';
 import StoreSwitcher from '@/components/dashboard/StoreSwitcher';
 import TrialCard from '@/components/dashboard/TrialCard';
+import InvitationPrompt from '@/components/dashboard/InvitationPrompt';
 
 const navItems = [
   { to: '/app/overview', label: 'Overview', icon: LayoutDashboard },
@@ -252,6 +253,9 @@ function Shell() {
           <Outlet />
         </main>
       </div>
+
+      {/* Sits outside the scrolling content so it is reachable from any page. */}
+      <InvitationPrompt />
     </div>
   );
 }

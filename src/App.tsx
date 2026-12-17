@@ -7,6 +7,7 @@ import AuthRecovery from '@/pages/AuthRecovery';
 import RecoveryGate from '@/pages/RecoveryGate';
 import { StoreProvider } from '@/lib/store-context';
 import JoinStore from '@/pages/JoinStore';
+import JoinByCode from '@/pages/JoinByCode';
 import StoreSettings from '@/pages/StoreSettings';
 import Overview from '@/components/dashboard/Overview';
 import Profile from '@/pages/Profile';
@@ -31,6 +32,7 @@ export default function App() {
           <Route path="/reset-password" element={<AuthRecovery key="reset" />} />
           <Route path="/resend-confirmation" element={<AuthRecovery key="resend" />} />
           <Route path="/join" element={<JoinStore />} />
+      <Route path="/join-code" element={<JoinByCode />} />
           <Route path="/staff/:token" element={<StaffPortal />} />
           <Route
             path="/app"
