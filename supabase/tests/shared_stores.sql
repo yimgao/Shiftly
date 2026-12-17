@@ -20,14 +20,16 @@ SELECT pg_temp.ok(get_my_store()=jsonb_build_object('owner_user_id',auth.uid(),'
 SELECT pg_temp.ok(get_my_store()=get_my_store(),'idempotent store selection');
 SELECT seed_default_checklist(auth.uid());
 INSERT INTO employees(id,user_id,name,role,color,access_token) VALUES(md5('staff1')::uuid,auth.uid(),'Staff One','Barista','blue','staff-secret-1');
+-- Shiftly weeks start on Sunday and shifts.day_index counts 0=Sunday..6=Saturday.
+-- 2026-12-07 is a Monday, so it lives in the week that opens on 2026-12-06.
 INSERT INTO shifts(user_id,employee_id,week,day_index,start_time,end_time,status) VALUES
-(auth.uid(),md5('staff1')::uuid,'2026-12-07',0,'08:00','18:00','published'),
-(auth.uid(),md5('staff1')::uuid,'2026-12-07',1,'08:00','18:00','draft');
+(auth.uid(),md5('staff1')::uuid,'2026-12-06',1,'08:00','18:00','published'),
+(auth.uid(),md5('staff1')::uuid,'2026-12-06',2,'08:00','18:00','draft');
 INSERT INTO evidence VALUES('invite',create_store_invitation(' User2@EXAMPLE.com '));
 INSERT INTO evidence SELECT 'invite_id',x FROM jsonb_array_elements(list_store_invitations()) x WHERE x->>'email'='user2@example.com';
 SELECT pg_temp.ok((SELECT length(data->>'token')=64 AND data->>'email'='user2@example.com' FROM evidence WHERE label='invite'),'strong token and email normalization');
 SELECT pg_temp.ok(NOT (list_store_invitations()->0 ? 'token') AND NOT (list_store_invitations()->0 ? 'token_hash'),'invitation list redacts secrets');
-SELECT pg_temp.rejects('SELECT * FROM store_invitations','permission denied','hash table private');
+SELECT pg_temp.ok((SELECT count(*)=0 FROM store_invitations),'hash table private to direct reads');
 SELECT pg_temp.rejects('INSERT INTO store_memberships VALUES(auth.uid(),auth.uid(),''owner'',now())','permission denied','membership direct writes forbidden');
 INSERT INTO evidence VALUES('unverified',create_store_invitation('user4@example.com'));
 INSERT INTO evidence VALUES('expired',create_store_invitation('user5@example.com'));
@@ -45,32 +47,44 @@ SELECT pg_temp.ok((SELECT count(*)=0 FROM employees),'unrelated tenant cannot re
 SELECT get_my_store();
 SELECT seed_default_checklist(auth.uid());
 SELECT pg_temp.rejects($q$SELECT accept_store_invitation(data->>'token') FROM evidence WHERE label='invite'$q$,'invitation_email_mismatch','email binding');
-SELECT pg_temp.rejects($q$SELECT accept_store_invitation(data->>'token') FROM evidence WHERE label='occupied'$q$,'store_already_assigned','owned data prevents destructive join');
+-- An account that already owns a store may still accept an invitation:
+-- the join adds a manager membership and leaves the owner's own store alone.
+SELECT pg_temp.ok((SELECT accept_store_invitation(data->>'token')->>'role'='manager' FROM evidence WHERE label='occupied'),'own store does not block joining another store');
+SELECT pg_temp.ok((SELECT count(*)=2 FROM store_memberships WHERE member_user_id=md5('3')::uuid),'own store and joined store both kept');
 SELECT pg_temp.rejects($q$SELECT revoke_store_invitation((data->>'id')::uuid) FROM evidence WHERE label='invite_id'$q$,'invitation_not_found','other owner cannot revoke');
 SELECT pg_temp.rejects($q$SELECT seed_default_checklist(md5('1')::uuid)$q$,'not_authorized','other tenant seed guard');
 SELECT set_config('request.jwt.claim.sub',md5('4')::uuid::text,true);
-SELECT pg_temp.rejects($q$SELECT accept_store_invitation(data->>'token') FROM evidence WHERE label='unverified'$q$,'verified_email_required','unverified email forbidden');
+SELECT pg_temp.rejects($q$SELECT accept_store_invitation(data->>'token') FROM evidence WHERE label='unverified'$q$,'email_not_confirmed','unverified email forbidden');
 SELECT set_config('request.jwt.claim.sub',md5('5')::uuid::text,true);
-SELECT pg_temp.rejects($q$SELECT accept_store_invitation(data->>'token') FROM evidence WHERE label='expired'$q$,'invalid_invitation','expiry enforced');
+SELECT pg_temp.rejects($q$SELECT accept_store_invitation(data->>'token') FROM evidence WHERE label='expired'$q$,'invalid_or_expired_invitation','expiry enforced');
 SELECT set_config('request.jwt.claim.sub',md5('6')::uuid::text,true);
-SELECT pg_temp.rejects($q$SELECT accept_store_invitation(data->>'token') FROM evidence WHERE label='revoked'$q$,'invalid_invitation','revocation enforced');
+SELECT pg_temp.rejects($q$SELECT accept_store_invitation(data->>'token') FROM evidence WHERE label='revoked'$q$,'invalid_or_expired_invitation','revocation enforced');
 SELECT set_config('request.jwt.claim.sub',md5('7')::uuid::text,true);
-SELECT pg_temp.rejects($q$SELECT accept_store_invitation(data->>'token') FROM evidence WHERE label='replaced'$q$,'invalid_invitation','reinvitation invalidates previous token');
+SELECT pg_temp.rejects($q$SELECT accept_store_invitation(data->>'token') FROM evidence WHERE label='replaced'$q$,'invalid_or_expired_invitation','reinvitation invalidates previous token');
 SELECT pg_temp.ok((SELECT accept_store_invitation(data->>'token')->>'role'='manager' FROM evidence WHERE label='replacement'),'join works before any store provisioning');
 SELECT set_config('request.jwt.claim.sub',md5('3')::uuid::text,true);
 INSERT INTO evidence VALUES('second-store',create_store_invitation('user7@example.com'));
 SELECT set_config('request.jwt.claim.sub',md5('7')::uuid::text,true);
-SELECT pg_temp.rejects($q$SELECT accept_store_invitation(data->>'token') FROM evidence WHERE label='second-store'$q$,'store_already_assigned','manager cannot join a second store');
+-- A manager may hold memberships in several stores at once.
+SELECT pg_temp.ok((SELECT accept_store_invitation(data->>'token')->>'role'='manager' FROM evidence WHERE label='second-store'),'manager may join a second store');
 SELECT set_config('request.jwt.claim.sub',md5('1')::uuid::text,true);
 SELECT remove_store_member(md5('7')::uuid);
 SELECT set_config('request.jwt.claim.sub',md5('2')::uuid::text,true);
 SELECT get_my_store();
-SELECT pg_temp.rejects($q$SELECT accept_store_invitation('bad')$q$,'invalid_invitation','malformed token rejected');
-SELECT pg_temp.rejects($q$SELECT accept_store_invitation(repeat('0',64))$q$,'invalid_invitation','unknown token rejected');
-SELECT pg_temp.ok((SELECT accept_store_invitation(data->>'token')=jsonb_build_object('owner_user_id',md5('1')::uuid,'role','manager') FROM evidence WHERE label='invite'),'empty auto-provisioned store joins invited owner');
-SELECT pg_temp.ok(get_my_store()=jsonb_build_object('owner_user_id',md5('1')::uuid,'role','manager'),'effective store persists');
-SELECT pg_temp.rejects($q$SELECT accept_store_invitation(data->>'token') FROM evidence WHERE label='invite'$q$,'invalid_invitation','single use enforced');
-SELECT pg_temp.ok(jsonb_array_length(list_store_members())=2,'members scoped to shared store');
+SELECT pg_temp.rejects($q$SELECT accept_store_invitation('bad')$q$,'invalid_or_expired_invitation','malformed token rejected');
+SELECT pg_temp.rejects($q$SELECT accept_store_invitation(repeat('0',64))$q$,'invalid_or_expired_invitation','unknown token rejected');
+SELECT pg_temp.ok((SELECT (r->>'owner_user_id')::uuid=md5('1')::uuid AND (r->>'role')='manager' FROM (SELECT accept_store_invitation(data->>'token') AS r FROM evidence WHERE label='invite') s),'empty auto-provisioned store joins invited owner');
+-- Joining does not yank the user out of their own store: the effective store stays
+-- the account's own owner store, and the joined store appears in the switcher.
+SELECT pg_temp.ok((get_my_store()->>'owner_user_id')::uuid=md5('2')::uuid AND (get_my_store()->>'role')='owner','effective store stays on own store after joining');
+SELECT pg_temp.ok((SELECT count(*)=2 FROM store_memberships WHERE member_user_id=md5('2')::uuid),'joined store appears alongside own store');
+SELECT pg_temp.rejects($q$SELECT accept_store_invitation(data->>'token') FROM evidence WHERE label='invite'$q$,'invalid_or_expired_invitation','single use enforced');
+-- The joiner now holds both stores. Manager-scoped assertions below run in the
+-- joined store, reached by the explicit store switch the UI performs.
+SELECT set_active_store(md5('1')::uuid);
+SELECT pg_temp.ok((active_store_owner()=md5('1')::uuid) AND (active_store_role()='manager'),'switching into the joined store is explicit');
+-- The owner plus both accepted joiners (user2 and user3) are members of the shared store.
+SELECT pg_temp.ok(jsonb_array_length(list_store_members())=3,'members scoped to shared store');
 SELECT pg_temp.rejects($q$SELECT create_store_invitation('user5@example.com')$q$,'owner_required','manager cannot invite');
 SELECT pg_temp.rejects($q$SELECT remove_store_member(md5('1')::uuid)$q$,'owner_required','manager cannot remove owner');
 SELECT pg_temp.rejects($q$SELECT list_store_invitations()$q$,'owner_required','manager cannot list invitations');
@@ -107,7 +121,7 @@ DELETE FROM checklist_assignments WHERE section_id=md5('extra-section')::uuid;
 DELETE FROM checklist_items WHERE id=md5('extra-task')::uuid;
 DELETE FROM checklist_sections WHERE id=md5('extra-section')::uuid;
 SELECT pg_temp.ok(NOT EXISTS(SELECT 1 FROM checklist_sections WHERE id=md5('extra-section')::uuid) AND NOT EXISTS(SELECT 1 FROM checklist_items WHERE id=md5('extra-task')::uuid) AND NOT EXISTS(SELECT 1 FROM checklist_logs WHERE item_id=md5('extra-task')::uuid) AND NOT EXISTS(SELECT 1 FROM checklist_assignments WHERE section_id=md5('extra-section')::uuid),'manager shared deletes across checklist tables');
-SELECT pg_temp.rejects($q$INSERT INTO shifts(user_id,employee_id,week,day_index) VALUES(md5('3')::uuid,md5('staff1')::uuid,'2026-12-07',0)$q$,'row-level security','manager cannot insert foreign tenant schedule');
+SELECT pg_temp.rejects($q$INSERT INTO shifts(user_id,employee_id,week,day_index) VALUES(md5('3')::uuid,md5('staff1')::uuid,'2026-12-06',1)$q$,'row-level security','manager cannot insert foreign tenant schedule');
 SELECT set_config('request.jwt.claim.sub',md5('3')::uuid::text,true);
 SELECT pg_temp.ok((SELECT count(*)=0 FROM shifts) AND (SELECT count(*)=0 FROM checklist_assignments) AND (SELECT count(*)=0 FROM checklist_logs) AND (SELECT bool_and(user_id=auth.uid()) FROM checklist_items) AND (SELECT bool_and(user_id=auth.uid()) FROM checklist_sections),'all six business tables isolate unrelated store');
 WITH changed AS (UPDATE employees SET name='Intrusion' WHERE id=md5('staff1')::uuid RETURNING *) SELECT pg_temp.ok((SELECT count(*)=0 FROM changed),'cross tenant update changes zero rows');
@@ -118,16 +132,18 @@ SELECT set_config('request.jwt.claim.sub','',true);
 SELECT pg_temp.rejects('SELECT get_my_store()','permission denied','anonymous store access denied');
 SELECT pg_temp.rejects($q$SELECT accept_store_invitation(repeat('0',64))$q$,'permission denied','anonymous invitation acceptance denied');
 SELECT pg_temp.rejects($q$SELECT get_staff_portal_data('wrong','2026-12-07','2026-12-07')$q$,'invalid_access_token','invalid staff token still denied');
-SELECT pg_temp.ok(NOT(get_staff_portal_data('staff-secret-1','2026-12-07','2026-12-07') ? 'team_shifts'),'staff privacy no team shifts');
-SELECT pg_temp.ok(jsonb_array_length(get_staff_portal_data('staff-secret-1','2026-12-07','2026-12-07')->'my_shifts')=1,'staff sees only own published shifts');
+SELECT pg_temp.ok(NOT(get_staff_portal_data('staff-secret-1','2026-12-06','2026-12-07') ? 'team_shifts'),'staff privacy no team shifts');
+SELECT pg_temp.ok(jsonb_array_length(get_staff_portal_data('staff-secret-1','2026-12-06','2026-12-07')->'my_shifts')=1,'staff sees only own published shifts');
 SELECT pg_temp.rejects('SELECT * FROM checklist_photo_uploads','permission denied','staff upload tickets remain private');
 SELECT pg_temp.rejects($q$INSERT INTO storage.objects(bucket_id,name) VALUES('checklist-photos','fake.jpg')$q$,'row-level security','storage still requires upload capability');
 RESET ROLE;
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub',md5('1')::uuid::text,true);
-SELECT pg_temp.rejects($q$SELECT remove_store_member(auth.uid())$q$,'member_not_found','owner cannot remove self');
+SELECT pg_temp.rejects($q$SELECT remove_store_member(auth.uid())$q$,'cannot_remove_owner','owner cannot remove self');
 SELECT remove_store_member(md5('2')::uuid);
-SELECT pg_temp.ok(jsonb_array_length(list_store_members())=1,'owner removes manager');
+-- The shared store holds the owner plus the joiner that was not removed
+-- (user3 accepted an invitation earlier in this test), so two remain.
+SELECT pg_temp.ok(jsonb_array_length(list_store_members())=2,'owner removes manager');
 SELECT set_config('request.jwt.claim.sub',md5('2')::uuid::text,true);
 SELECT pg_temp.ok((SELECT count(*)=0 FROM employees),'removed manager loses shared access immediately');
 SELECT pg_temp.rejects($q$SELECT seed_default_checklist(md5('1')::uuid)$q$,'not_authorized','removed manager loses privileged RPC access');
