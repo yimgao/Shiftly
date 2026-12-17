@@ -40,6 +40,13 @@ export function safeNext(value: string | null | undefined): string {
 
 export const EMAIL_NOTICE = 'If this address is eligible, an email will arrive shortly. Check your inbox and spam folder. Wait a minute before requesting another link.';
 
+/**
+ * Shown when the address already has an account. Supabase reports this two ways:
+ * a `user_already_exists` error, or a sign up that returns a user with no identities.
+ * Either way the fix is to sign in, not to register again.
+ */
+export const ALREADY_REGISTERED = 'You already have an account with this email. You can sign in directly with your existing password.';
+
 export function emailActionError(error: unknown) {
   const status = (error as { status?: number })?.status;
   return status === 429

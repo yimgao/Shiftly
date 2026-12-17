@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { transform } from 'esbuild';
 import { readFile } from 'node:fs/promises';
 const { code } = await transform(await readFile(new URL('../src/lib/auth-session.ts', import.meta.url), 'utf8'), { loader: 'ts', format: 'esm' });
-const { observeAuth, authRedirect, safeNext, emailActionError } = await import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'));
+const { observeAuth, authRedirect, safeNext, emailActionError, ALREADY_REGISTERED, EMAIL_NOTICE } = await import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'));
 const tick = () => new Promise(resolve => setImmediate(resolve));
 function fixture() {
   let resolve, reject, callback, unsubscribed = false;
@@ -53,4 +53,10 @@ test('safe next preserves invite tokens and rejects external destinations', () =
 test('email error messages do not expose server account details', () => {
   assert.equal(emailActionError({ message: 'user not found' }), emailActionError({ message: 'already registered' }));
   assert.match(emailActionError({ status: 429 }), /wait/);
+});
+test('already registered notice tells the user to sign in instead of registering again', () => {
+  assert.match(ALREADY_REGISTERED, /already have an account/i);
+  assert.match(ALREADY_REGISTERED, /sign in/i);
+  // The two notices must stay distinct, otherwise an existing user waits for a mail that never arrives.
+  assert.notEqual(ALREADY_REGISTERED, EMAIL_NOTICE);
 });

@@ -9,7 +9,7 @@ import {
   UserPlus,
 } from 'lucide-react';
 import { useAuth } from '@/lib/useAuth';
-import { EMAIL_NOTICE, safeNext } from '@/lib/auth-session';
+import { ALREADY_REGISTERED, EMAIL_NOTICE, safeNext } from '@/lib/auth-session';
 
 type Mode = 'signin' | 'signup';
 
@@ -29,7 +29,7 @@ function friendlyAuthError(error: unknown, mode: Mode): string {
     return 'Please confirm your email address before signing in. Check your inbox for the confirmation link.';
   }
   if (code === 'user_already_exists' || code === 'email_exists' || lower.includes('already registered') || lower.includes('already been registered')) {
-    return EMAIL_NOTICE;
+    return ALREADY_REGISTERED;
   }
   if (code === 'weak_password' || lower.includes('password should be at least') || lower.includes('password is too short')) {
     return 'Password must be at least 6 characters.';
@@ -69,6 +69,8 @@ export default function Login() {
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [notice, setNotice] = useState('');
+  /** Offers a one-click way to switch to sign in after an "already registered" notice. */
+  const [showSignInAction, setShowSignInAction] = useState(false);
 
   // A signed-in manager goes straight to the dashboard.
   useEffect(() => {
@@ -79,6 +81,7 @@ export default function Login() {
     if (next === mode) return;
     setErrorMsg('');
     setNotice('');
+    setShowSignInAction(false);
     navigate((next === 'signup' ? '/signup' : '/login') + search);
   };
 
@@ -108,6 +111,7 @@ export default function Login() {
     setSubmitting(true);
     setErrorMsg('');
     setNotice('');
+    setShowSignInAction(false);
 
     try {
       if (mode === 'signin') {
@@ -118,7 +122,15 @@ export default function Login() {
 
       const result = await signUp(cleanEmail, password, next);
 
-      if (result.needsEmailConfirmation || result.alreadyRegistered) {
+      if (result.alreadyRegistered) {
+        setPassword('');
+        setConfirmPassword('');
+        setNotice(ALREADY_REGISTERED);
+        setShowSignInAction(true);
+        return;
+      }
+
+      if (result.needsEmailConfirmation) {
         setPassword('');
         setConfirmPassword('');
         setNotice(EMAIL_NOTICE);
@@ -127,7 +139,16 @@ export default function Login() {
 
       navigate(next, { replace: true });
     } catch (error) {
-      setErrorMsg(friendlyAuthError(error, mode));
+      const message = friendlyAuthError(error, mode);
+      // "Already registered" is actionable, so it belongs in the notice with a sign in shortcut.
+      if (mode === 'signup' && message === ALREADY_REGISTERED) {
+        setPassword('');
+        setConfirmPassword('');
+        setNotice(ALREADY_REGISTERED);
+        setShowSignInAction(true);
+      } else {
+        setErrorMsg(message);
+      }
     } finally {
       busy.current = false;
       setSubmitting(false);
@@ -220,7 +241,7 @@ export default function Login() {
                   inputMode="email"
                   required
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => { setEmail(e.target.value); setShowSignInAction(false); }}
                   placeholder="you@business.com"
                   className="w-full rounded-xl border border-white/10 bg-ink-900/60 px-4 py-3 text-sm text-white placeholder-ink-400 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/25"
                 />
@@ -271,9 +292,27 @@ export default function Login() {
                 </p>
               )}
               {notice && (
-                <p role="status" aria-live="polite" className="rounded-xl bg-brand-500/15 px-4 py-3 text-sm font-medium text-brand-300">
-                  {notice}
-                </p>
+                <div role="status" aria-live="polite" className="rounded-xl bg-brand-500/15 px-4 py-3 text-sm font-medium text-brand-300">
+                  <p>{notice}</p>
+                  {showSignInAction && (
+                    <div className="mt-3 flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={submitting}
+                        onClick={() => switchMode('signin')}
+                        className="inline-flex items-center gap-1.5 rounded-full bg-brand-600 px-4 py-1.5 text-sm font-bold text-white transition hover:bg-brand-700 disabled:opacity-60"
+                      >
+                        <LogIn className="h-3.5 w-3.5" /> Sign in instead
+                      </button>
+                      <Link
+                        to={'/forgot-password' + search}
+                        className="text-sm font-semibold text-brand-200 underline underline-offset-4"
+                      >
+                        Forgot password?
+                      </Link>
+                    </div>
+                  )}
+                </div>
               )}
 
               <button
