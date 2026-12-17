@@ -30,3 +30,6 @@ supabase/.temp/
 
 # Local QA scratch tooling (not part of the app)
 .qa/
+
+# Session-specific browser driver (depends on a local Playwright cache path)
+tests/cdp-run.mjs
