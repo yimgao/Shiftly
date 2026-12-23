@@ -9,7 +9,7 @@ import {
   Users,
   SearchX,
 } from 'lucide-react';
-import { useDashboard, weekKey, weekNumber, formatDateShort, type Shift } from '@/lib/dashboard';
+import { useDashboard, avatarColorClass, weekKey, weekNumber, formatDateShort, type Shift } from '@/lib/dashboard';
 import { useSearch } from '@/lib/useSearch';
 import { matchesEmployee } from '@/lib/searchUtils';
 import { loadByEmployee, sortEmployeesByLoad } from '@/lib/schedule-sort';
@@ -408,7 +408,7 @@ export default function Schedule() {
                   className="flex flex-wrap items-center gap-3 rounded-card border border-bone-line bg-white p-3 shadow-soft"
                 >
                   <span
-                    className={`flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full text-xs font-bold text-white ${emp.color}`}
+                    className={`flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full text-xs font-bold ${avatarColorClass(emp.color)}`}
                   >
                     {emp.name
                       .split(' ')
@@ -532,7 +532,7 @@ export default function Schedule() {
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2.5">
                         <span
-                          className={`flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full text-[11px] font-bold text-white ${emp.color}`}
+                          className={`flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${avatarColorClass(emp.color)}`}
                         >
                           {emp.name
                             .split(' ')

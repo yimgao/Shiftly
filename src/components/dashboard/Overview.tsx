@@ -8,7 +8,7 @@ import {
   Sparkles,
   Users,
 } from 'lucide-react';
-import { useDashboard } from '@/lib/dashboard';
+import { useDashboard, avatarColorClass } from '@/lib/dashboard';
 import {
   buildMetrics,
   buildRoster,
@@ -188,7 +188,7 @@ export default function Overview() {
             {roster.map((entry) => (
               <li key={entry.employeeId} className="flex items-center gap-3 px-4 py-3">
                 <span
-                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${entry.color} text-sm font-bold text-white`}
+                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${avatarColorClass(entry.color)} text-sm font-bold`}
                   aria-hidden="true"
                 >
                   {entry.name.slice(0, 1).toUpperCase()}

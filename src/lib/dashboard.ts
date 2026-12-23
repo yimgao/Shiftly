@@ -97,14 +97,34 @@ export type DashboardData = {
   checklistLog: ChecklistLog;
 };
 
+// Pastel avatar palette (v3): light background + dark initials text.
+// Every entry is a literal class string so Tailwind generates it.
 export const AVATAR_COLORS = [
-  'bg-brand-500',
-  'bg-coral-500',
-  'bg-brand-500',
-  'bg-amber2-500',
-  'bg-sky-600',
-  'bg-rose-500',
+  'bg-emerald-100 text-emerald-800',
+  'bg-orange-100 text-orange-800',
+  'bg-indigo-100 text-indigo-700',
+  'bg-amber-100 text-amber-800',
+  'bg-sky-100 text-sky-800',
+  'bg-rose-100 text-rose-700',
 ];
+
+// Employees created before the v3 reskin have an old-palette class string
+// stored in the DB. Map each legacy value to its nearest pastel equivalent
+// at render time so existing avatars keep a background without a data
+// migration. Unknown values fall back to the first palette entry.
+const LEGACY_AVATAR_COLORS: Record<string, string> = {
+  'bg-brand-500': 'bg-emerald-100 text-emerald-800',
+  'bg-coral-500': 'bg-orange-100 text-orange-800',
+  'bg-amber2-500': 'bg-amber-100 text-amber-800',
+  'bg-sky-600': 'bg-sky-100 text-sky-800',
+  'bg-rose-500': 'bg-rose-100 text-rose-700',
+};
+
+export function avatarColorClass(color: string | null | undefined): string {
+  if (color && AVATAR_COLORS.includes(color)) return color;
+  if (color && LEGACY_AVATAR_COLORS[color]) return LEGACY_AVATAR_COLORS[color];
+  return AVATAR_COLORS[0];
+}
 
 export const uid = () => Math.random().toString(36).slice(2, 10);
 

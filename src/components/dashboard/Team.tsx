@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Plus, Trash2, X, Pencil, Users, SearchX, Link2, Check } from 'lucide-react';
-import { useDashboard, AVATAR_COLORS, makeAccessToken, type Employee } from '@/lib/dashboard';
+import { useDashboard, AVATAR_COLORS, avatarColorClass, makeAccessToken, type Employee } from '@/lib/dashboard';
 import { useSearch } from '@/lib/useSearch';
 import { matchesEmployee } from '@/lib/searchUtils';
 import { useStore } from '@/lib/useStore';
@@ -35,7 +35,7 @@ export default function Team() {
   const openEdit = (id: string) => {
     const emp = data.employees.find((e) => e.id === id);
     if (!emp) return;
-    setDraft({ id: emp.id, name: emp.name, role: emp.role, color: emp.color });
+    setDraft({ id: emp.id, name: emp.name, role: emp.role, color: avatarColorClass(emp.color) });
     setError('');
     setShowModal(true);
   };
@@ -167,7 +167,7 @@ export default function Team() {
               return (
                 <li key={emp.id} className="group flex items-center gap-4 px-6 py-4">
                   <span
-                    className={`flex h-11 w-11 items-center justify-center rounded-full text-xs font-bold text-white ${emp.color}`}
+                    className={`flex h-11 w-11 items-center justify-center rounded-full text-xs font-bold ${avatarColorClass(emp.color)}`}
                   >
                     {emp.name
                       .split(' ')
