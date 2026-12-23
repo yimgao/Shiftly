@@ -105,12 +105,12 @@ export default function Overview() {
   const sideWorkTotal = sideWork.reduce((total, entry) => total + entry.tasks.length, 0);
 
   if (loading) {
-    return <div className="text-sm text-ink-500">Loading the store overview…</div>;
+    return <div className="text-sm text-coal-soft">Loading the store overview…</div>;
   }
 
   if (error) {
     return (
-      <div role="alert" className="rounded-2xl bg-coral-50 p-4 text-sm text-coral-700">
+      <div role="alert" className="rounded-card bg-ember-soft p-4 text-sm text-ember-deep">
         {error}
       </div>
     );
@@ -119,8 +119,8 @@ export default function Overview() {
   return (
     <div className="space-y-6">
       <header>
-        <h1 className="font-display text-2xl font-bold text-ink-900">Overview</h1>
-        <p className="mt-1 text-sm text-ink-500">
+        <h1 className="font-display text-2xl font-bold text-coal">Overview</h1>
+        <p className="mt-1 text-sm text-coal-soft">
           {new Date(`${today}T12:00:00`).toLocaleDateString('en-US', {
             weekday: 'long',
             month: 'long',
@@ -133,9 +133,9 @@ export default function Overview() {
       {metrics.unpublishedDays > 0 && (
         <div
           role="status"
-          className="flex items-start gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900"
+          className="flex items-start gap-3 rounded-card border border-ember/40 bg-pastel-invite p-4 text-sm text-coal"
         >
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-ember-deep" aria-hidden="true" />
           <p>
             <span className="font-semibold">
               {metrics.unpublishedDays} {metrics.unpublishedDays === 1 ? 'day is' : 'days are'} still
@@ -176,15 +176,15 @@ export default function Overview() {
       </section>
 
       <section aria-labelledby="overview-roster">
-        <h2 id="overview-roster" className="text-sm font-bold uppercase tracking-wide text-ink-500">
+        <h2 id="overview-roster" className="text-sm font-bold uppercase tracking-wide text-coal-soft">
           Today's roster
         </h2>
         {roster.length === 0 ? (
-          <p className="mt-3 rounded-2xl border border-dashed border-ink-200 p-6 text-center text-sm text-ink-500">
+          <p className="mt-3 rounded-card border border-dashed border-bone-line p-6 text-center text-sm text-coal-soft">
             No team members yet. Add staff on the Team tab to see them here.
           </p>
         ) : (
-          <ul className="mt-3 divide-y divide-ink-100 overflow-hidden rounded-2xl border border-ink-200 bg-white">
+          <ul className="mt-3 divide-y divide-bone-line overflow-hidden rounded-card border border-bone-line bg-white">
             {roster.map((entry) => (
               <li key={entry.employeeId} className="flex items-center gap-3 px-4 py-3">
                 <span
@@ -194,24 +194,24 @@ export default function Overview() {
                   {entry.name.slice(0, 1).toUpperCase()}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-semibold text-ink-900">{entry.name}</span>
-                  <span className="block truncate text-xs text-ink-500">{entry.role}</span>
+                  <span className="block truncate text-sm font-semibold text-coal">{entry.name}</span>
+                  <span className="block truncate text-xs text-coal-soft">{entry.role}</span>
                 </span>
                 <span className="shrink-0 text-right">
                   {entry.unscheduled ? (
-                    <span className="rounded-full bg-ink-50 px-2.5 py-1 text-xs font-semibold text-ink-500">
+                    <span className="rounded-full bg-bone px-2.5 py-1 text-xs font-semibold text-coal-soft">
                       Not scheduled
                     </span>
                   ) : entry.off ? (
-                    <span className="rounded-full bg-ink-50 px-2.5 py-1 text-xs font-semibold text-ink-500">
+                    <span className="rounded-full bg-bone px-2.5 py-1 text-xs font-semibold text-coal-soft">
                       Day off
                     </span>
                   ) : (
                     <>
-                      <span className="block text-sm font-semibold text-ink-900">
+                      <span className="block text-sm font-semibold text-coal">
                         {formatHours(entry.hours)}
                       </span>
-                      <span className="block text-xs text-ink-500">
+                      <span className="block text-xs text-coal-soft">
                         {entry.times
                           .map(([start, end]) => `${formatClock(start)} – ${formatClock(end)}`)
                           .join(' · ')}
@@ -227,18 +227,18 @@ export default function Overview() {
 
       <section aria-labelledby="overview-sidework">
         <div className="flex items-baseline justify-between gap-3">
-          <h2 id="overview-sidework" className="text-sm font-bold uppercase tracking-wide text-ink-500">
+          <h2 id="overview-sidework" className="text-sm font-bold uppercase tracking-wide text-coal-soft">
             Side work today
           </h2>
           {sideWorkTotal > 0 && (
-            <span className="text-xs font-semibold text-ink-500">
+            <span className="text-xs font-semibold text-coal-soft">
               {sideWorkDone} of {sideWorkTotal} done
             </span>
           )}
         </div>
 
         {sideWork.length === 0 ? (
-          <p className="mt-3 rounded-2xl border border-dashed border-ink-200 p-6 text-center text-sm text-ink-500">
+          <p className="mt-3 rounded-card border border-dashed border-bone-line p-6 text-center text-sm text-coal-soft">
             No side work assigned for today. Assign sections on the Checklists tab.
           </p>
         ) : (
@@ -246,41 +246,41 @@ export default function Overview() {
             {sideWork.map((entry) => (
               <article
                 key={`${entry.sectionId}-${entry.employeeId}`}
-                className="overflow-hidden rounded-2xl border border-ink-200 bg-white"
+                className="overflow-hidden rounded-card border border-bone-line bg-white"
               >
-                <header className="flex items-center justify-between gap-3 border-b border-ink-100 px-4 py-3">
+                <header className="flex items-center justify-between gap-3 border-b border-bone-line px-4 py-3">
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-ink-900">{entry.sectionName}</p>
-                    <p className="truncate text-xs text-ink-500">
+                    <p className="truncate text-sm font-semibold text-coal">{entry.sectionName}</p>
+                    <p className="truncate text-xs text-coal-soft">
                       {entry.category} · {entry.employeeName}
                     </p>
                   </div>
-                  <span className="shrink-0 rounded-full bg-ink-50 px-2.5 py-1 text-xs font-semibold text-ink-600">
+                  <span className="shrink-0 rounded-full bg-bone px-2.5 py-1 text-xs font-semibold text-coal-soft">
                     {entry.completedCount}/{entry.tasks.length}
                   </span>
                 </header>
-                <ul className="divide-y divide-ink-100">
+                <ul className="divide-y divide-bone-line">
                   {entry.tasks.map((task) => (
                     <li key={task.taskId} className="flex items-start gap-3 px-4 py-3">
                       {task.completed ? (
                         <CheckCircle2
-                          className="mt-0.5 h-4 w-4 shrink-0 text-brand-600"
+                          className="mt-0.5 h-4 w-4 shrink-0 text-indigo2-dark"
                           aria-hidden="true"
                         />
                       ) : (
                         <CircleDashed
-                          className="mt-0.5 h-4 w-4 shrink-0 text-ink-300"
+                          className="mt-0.5 h-4 w-4 shrink-0 text-coal-faint"
                           aria-hidden="true"
                         />
                       )}
                       <div className="min-w-0 flex-1">
                         <p
-                          className={`break-words text-sm ${task.completed ? 'text-ink-400 line-through' : 'text-ink-800'}`}
+                          className={`break-words text-sm ${task.completed ? 'text-coal-soft line-through' : 'text-coal'}`}
                         >
                           {task.label}
                         </p>
                         {task.standard && (
-                          <p className="mt-0.5 break-words text-xs text-ink-500">{task.standard}</p>
+                          <p className="mt-0.5 break-words text-xs text-coal-soft">{task.standard}</p>
                         )}
                       </div>
                       {task.standardPhotoUrl && (
@@ -288,7 +288,7 @@ export default function Overview() {
                           type="button"
                           onClick={() => setPhoto({ url: task.standardPhotoUrl, label: task.label })}
                           aria-label={`View reference photo for ${task.label}`}
-                          className="shrink-0 overflow-hidden rounded-lg border border-ink-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-600"
+                          className="shrink-0 overflow-hidden rounded-lg border border-bone-line focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo2-dark"
                         >
                           <img
                             src={task.standardPhotoUrl}
@@ -308,12 +308,12 @@ export default function Overview() {
       </section>
 
       <section aria-label="AI report">
-        <div className="rounded-2xl border border-dashed border-ink-200 bg-ink-50/60 p-5">
+        <div className="rounded-card border border-dashed border-indigo2-soft bg-pastel-info p-5">
           <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-ink-400" aria-hidden="true" />
-            <h2 className="text-sm font-bold text-ink-700">AI report</h2>
+            <Sparkles className="h-4 w-4 text-coal-soft" aria-hidden="true" />
+            <h2 className="text-sm font-bold text-coal">AI report</h2>
           </div>
-          <p className="mt-1.5 text-sm text-ink-500">
+          <p className="mt-1.5 text-sm text-coal-soft">
             A plain-language summary of the week — staffing gaps, side work that slipped, and what
             to fix first — is on the way.
           </p>
@@ -326,13 +326,13 @@ export default function Overview() {
           aria-modal="true"
           aria-label={`Reference photo for ${photo.label}`}
           onClick={() => setPhoto(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-ink-950/80 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-coal/80 p-4"
         >
           <div className="max-h-full w-full max-w-2xl">
             <img
               src={photo.url}
               alt={`Reference for ${photo.label}`}
-              className="max-h-[75dvh] w-full rounded-2xl bg-white object-contain"
+              className="max-h-[75dvh] w-full rounded-card bg-white object-contain"
             />
             <p className="mt-3 text-center text-sm text-white/80">{photo.label}</p>
           </div>
@@ -354,14 +354,14 @@ function MetricCard({
   tone: 'brand' | 'muted';
 }) {
   return (
-    <div className="rounded-2xl border border-ink-200 bg-white p-4">
+    <div className="rounded-card border border-bone-line bg-white p-4">
       <div
-        className={`flex items-center gap-1.5 text-xs font-semibold ${tone === 'brand' ? 'text-brand-700' : 'text-ink-500'}`}
+        className={`flex items-center gap-1.5 text-xs font-semibold ${tone === 'brand' ? 'text-indigo2-dark' : 'text-coal-soft'}`}
       >
         {icon}
         {label}
       </div>
-      <p className="mt-1.5 font-display text-2xl font-bold text-ink-900">{value}</p>
+      <p className="mt-1.5 font-display text-2xl font-bold text-coal">{value}</p>
     </div>
   );
 }

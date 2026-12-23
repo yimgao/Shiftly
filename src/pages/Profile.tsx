@@ -64,28 +64,28 @@ export default function Profile() {
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <header>
-        <h1 className="font-display text-2xl font-bold text-ink-900">Profile</h1>
-        <p className="mt-2 text-sm text-ink-500">
+        <h1 className="font-display text-2xl font-bold text-coal">Profile</h1>
+        <p className="mt-2 text-sm text-coal-soft">
           Your account and every store you can open.
         </p>
       </header>
 
       {(error || switchError) && (
-        <p role="alert" className="rounded-xl bg-coral-50 p-4 text-sm text-coral-700">
+        <p role="alert" className="rounded-xl bg-ember-soft p-4 text-sm text-ember-deep">
           {switchError || error}
         </p>
       )}
 
       {/* Identity */}
-      <section className="rounded-2xl border border-ink-100 bg-white p-6 shadow-card">
+      <section className="rounded-card border border-bone-line bg-white p-6 shadow-soft">
         <div className="flex items-center gap-4">
-          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-brand-600 text-lg font-bold text-white">
+          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-card bg-indigo2-dark text-lg font-bold text-white">
             {initials}
           </span>
           <div className="min-w-0">
-            <p className="truncate text-base font-semibold text-ink-900">{email || 'Signed in'}</p>
-            <p className="mt-0.5 flex items-center gap-1.5 text-sm text-ink-500">
-              <ShieldCheck className="h-4 w-4 shrink-0 text-brand-600" />
+            <p className="truncate text-base font-semibold text-coal">{email || 'Signed in'}</p>
+            <p className="mt-0.5 flex items-center gap-1.5 text-sm text-coal-soft">
+              <ShieldCheck className="h-4 w-4 shrink-0 text-indigo2-dark" />
               {role === 'owner'
                 ? 'Owner — you manage this store'
                 : role === 'manager'
@@ -98,43 +98,43 @@ export default function Profile() {
 
       {/* Free trial — the countdown comes from the server, not the browser. */}
       <section
-        className="rounded-2xl border border-ink-100 bg-white p-6 shadow-card"
+        className="rounded-card border border-bone-line bg-white p-6 shadow-soft"
         data-testid="profile-trial"
       >
         <div className="flex items-center gap-2">
-          <CalendarClock className="h-5 w-5 text-brand-600" />
+          <CalendarClock className="h-5 w-5 text-indigo2-dark" />
           <h2 className="font-display text-lg font-bold">Free trial</h2>
         </div>
         {!trial ? (
-          <p className="mt-3 text-sm text-ink-500">
+          <p className="mt-3 text-sm text-coal-soft">
             We could not read your trial status. Refresh to try again.
           </p>
         ) : (
           <>
-            <p className="mt-3 text-sm font-semibold text-ink-900" data-testid="profile-trial-label">
+            <p className="mt-3 text-sm font-semibold text-coal" data-testid="profile-trial-label">
               {trialLabel(trial)}
             </p>
             <dl className="mt-4 space-y-3 text-sm">
               <div className="flex flex-wrap items-center gap-2">
-                <dt className="text-ink-500">Trial length</dt>
-                <dd className="font-semibold text-ink-800">{trial.trialDays} days</dd>
+                <dt className="text-coal-soft">Trial length</dt>
+                <dd className="font-semibold text-coal">{trial.trialDays} days</dd>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <dt className="text-ink-500">Started</dt>
-                <dd className="font-semibold text-ink-800">
+                <dt className="text-coal-soft">Started</dt>
+                <dd className="font-semibold text-coal">
                   {trial.trialStartedAt
                     ? new Date(trial.trialStartedAt).toLocaleDateString()
                     : '—'}
                 </dd>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <dt className="text-ink-500">Ends</dt>
-                <dd className="font-semibold text-ink-800">
+                <dt className="text-coal-soft">Ends</dt>
+                <dd className="font-semibold text-coal">
                   {trial.trialEndsAt ? new Date(trial.trialEndsAt).toLocaleDateString() : '—'}
                 </dd>
               </div>
             </dl>
-            <p className="mt-4 text-xs text-ink-500">
+            <p className="mt-4 text-xs text-coal-soft">
               Your trial starts the day you register and runs for {trial.trialDays} days.
               The dates are set on the server and cannot be changed from this device.
             </p>
@@ -143,42 +143,42 @@ export default function Profile() {
       </section>
 
       {/* Store access — personal, read + switch. */}
-      <section className="rounded-2xl border border-ink-100 bg-white p-6 shadow-card">
+      <section className="rounded-card border border-bone-line bg-white p-6 shadow-soft">
         <div className="flex items-center gap-2">
-          <StoreIcon className="h-5 w-5 text-brand-600" />
+          <StoreIcon className="h-5 w-5 text-indigo2-dark" />
           <h2 className="font-display text-lg font-bold">Store access</h2>
         </div>
-        <p className="mt-2 text-sm text-ink-500">
+        <p className="mt-2 text-sm text-coal-soft">
           Every store your account can open. Switching changes which store the
           schedule and checklists show.
         </p>
 
         {loading ? (
-          <p className="mt-4 text-sm text-ink-500" role="status">
+          <p className="mt-4 text-sm text-coal-soft" role="status">
             Loading stores…
           </p>
         ) : stores.length === 0 ? (
-          <p className="mt-4 text-sm text-ink-500">
+          <p className="mt-4 text-sm text-coal-soft">
             No store access yet. Ask your store owner for an invitation.
           </p>
         ) : (
-          <ul className="mt-4 divide-y divide-ink-100">
+          <ul className="mt-4 divide-y divide-bone-line">
             {stores.map((store) => {
               const isActive = store.owner_user_id === activeStore?.owner_user_id;
               const busy = switching && pending === store.owner_user_id;
               return (
                 <li key={store.owner_user_id} className="flex flex-wrap items-center gap-3 py-4">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-50">
-                    <Building2 className="h-4 w-4 text-brand-600" />
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-pastel-info">
+                    <Building2 className="h-4 w-4 text-indigo2-dark" />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold text-ink-800">{store.name}</p>
-                    <p className="text-xs capitalize text-ink-500">
+                    <p className="truncate text-sm font-semibold text-coal">{store.name}</p>
+                    <p className="text-xs capitalize text-coal-soft">
                       {store.role === 'owner' ? 'You own this store' : 'Manager access'}
                     </p>
                   </div>
                   {isActive ? (
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-pastel-info px-3 py-1 text-xs font-semibold text-indigo2-dark">
                       <Check className="h-3.5 w-3.5" />
                       Active
                     </span>
@@ -187,7 +187,7 @@ export default function Profile() {
                       type="button"
                       disabled={switching}
                       onClick={() => void choose(store.owner_user_id)}
-                      className="rounded-xl border border-ink-200 px-3 py-1.5 text-xs font-semibold text-ink-700 transition hover:bg-ink-50 disabled:opacity-50"
+                      className="min-h-[44px] rounded-full border border-bone-line px-4 py-1.5 text-xs font-semibold text-coal transition hover:bg-bone disabled:opacity-50"
                     >
                       {busy ? 'Switching…' : 'Switch'}
                     </button>
@@ -202,7 +202,7 @@ export default function Profile() {
           <button
             type="button"
             onClick={() => navigate('/app/settings')}
-            className="mt-4 inline-flex items-center gap-2 rounded-xl border border-ink-200 px-4 py-2 text-sm font-semibold text-ink-700 transition hover:bg-ink-50"
+            className="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-full border border-bone-line px-4 py-2 text-sm font-semibold text-coal transition hover:bg-bone"
           >
             <Settings2 className="h-4 w-4" />
             Store settings
@@ -211,18 +211,18 @@ export default function Profile() {
       </section>
 
       {/* Account */}
-      <section className="rounded-2xl border border-ink-100 bg-white p-6 shadow-card">
+      <section className="rounded-card border border-bone-line bg-white p-6 shadow-soft">
         <h2 className="font-display text-lg font-bold">Account</h2>
         <dl className="mt-4 space-y-3 text-sm">
           <div className="flex flex-wrap items-center gap-2">
-            <dt className="text-ink-500">Email</dt>
-            <dd className="font-semibold text-ink-800">{email || '—'}</dd>
+            <dt className="text-coal-soft">Email</dt>
+            <dd className="font-semibold text-coal">{email || '—'}</dd>
           </div>
         </dl>
         <button
           type="button"
           onClick={() => void handleSignOut()}
-          className="mt-5 inline-flex items-center gap-2 rounded-xl bg-ink-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-ink-800"
+          className="mt-5 inline-flex min-h-[44px] items-center gap-2 rounded-full bg-coal px-4 py-2 text-sm font-semibold text-white transition hover:bg-coal/85"
         >
           <LogOut className="h-4 w-4" />
           Sign out

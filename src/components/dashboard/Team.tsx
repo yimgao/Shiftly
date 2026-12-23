@@ -108,14 +108,14 @@ export default function Team() {
     markStaffLinkShared(shareScope);
   };
 
-  if (dataLoading || dataError) return <section className="rounded-2xl border border-ink-100 bg-white p-6 shadow-card"><p role={dataError ? 'alert' : 'status'} className="text-sm text-ink-700">{dataError || 'Loading store data…'}</p>{dataError && <button onClick={() => window.location.reload()} className="mt-4 rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white">Reload store data</button>}</section>;
+  if (dataLoading || dataError) return <section className="rounded-card border border-bone-line bg-white p-6 shadow-soft"><p role={dataError ? 'alert' : 'status'} className="text-sm text-coal">{dataError || 'Loading store data…'}</p>{dataError && <button onClick={() => window.location.reload()} className="mt-4 rounded-xl bg-indigo2-dark px-4 py-2 text-sm font-semibold text-white">Reload store data</button>}</section>;
 
   return (
     <div className="mx-auto max-w-4xl">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-bold text-ink-900">Team</h1>
-          <p className="mt-0.5 text-sm text-ink-500">
+          <h1 className="font-display text-2xl font-bold text-coal">Team</h1>
+          <p className="mt-0.5 text-sm text-coal-soft">
             {isEmpty
               ? `${data.employees.length} employee${data.employees.length !== 1 ? 's' : ''}`
               : `${visibleEmployees.length} of ${data.employees.length} employee${data.employees.length !== 1 ? 's' : ''} matching “${query.trim()}”`}
@@ -123,45 +123,45 @@ export default function Team() {
         </div>
         <button
           onClick={openAdd}
-          className="flex items-center gap-2 rounded-full bg-brand-900 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-brand-800 active:scale-95"
+          className="flex min-h-[44px] items-center gap-2 rounded-full bg-indigo2-dark px-5 py-2.5 text-sm font-bold text-white transition hover:bg-indigo2-dark/90 active:scale-95"
         >
           <Plus className="h-4 w-4" /> Add employee
         </button>
       </div>
 
-      <div className="mt-6 rounded-2xl border border-ink-100 bg-white shadow-card">
+      <div className="mt-6 rounded-card border border-bone-line bg-white shadow-soft">
         {visibleEmployees.length === 0 ? (
           <div className="flex flex-col items-center py-16 text-center">
             {isEmpty ? (
               <>
-                <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-50">
-                  <Users className="h-7 w-7 text-brand-500" />
+                <span className="flex h-14 w-14 items-center justify-center rounded-card bg-pastel-info">
+                  <Users className="h-7 w-7 text-indigo2-dark" />
                 </span>
-                <p className="mt-4 font-display font-bold text-ink-900">No team members yet</p>
-                <p className="mt-1 text-sm text-ink-500">
+                <p className="mt-4 font-display font-bold text-coal">No team members yet</p>
+                <p className="mt-1 text-sm text-coal-soft">
                   Add your first employee to start scheduling.
                 </p>
                 <button
                   onClick={openAdd}
-                  className="mt-5 rounded-full bg-brand-900 px-5 py-2.5 text-sm font-bold text-white"
+                  className="mt-5 min-h-[44px] rounded-full bg-indigo2-dark px-5 py-2.5 text-sm font-bold text-white"
                 >
                   Add employee
                 </button>
               </>
             ) : (
               <>
-                <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-ink-50">
-                  <SearchX className="h-7 w-7 text-ink-400" />
+                <span className="flex h-14 w-14 items-center justify-center rounded-card bg-bone">
+                  <SearchX className="h-7 w-7 text-coal-soft" />
                 </span>
-                <p className="mt-4 font-display font-bold text-ink-900">No matches found</p>
-                <p className="mt-1 text-sm text-ink-500">
+                <p className="mt-4 font-display font-bold text-coal">No matches found</p>
+                <p className="mt-1 text-sm text-coal-soft">
                   No team member matches “{query.trim()}”. Try a different name or role.
                 </p>
               </>
             )}
           </div>
         ) : (
-          <ul className="divide-y divide-ink-50">
+          <ul className="divide-y divide-bone-line">
             {visibleEmployees.map((emp) => {
               const shiftCount = data.shifts.filter((s) => s.employeeId === emp.id).length;
               return (
@@ -177,18 +177,18 @@ export default function Team() {
                       .toUpperCase()}
                   </span>
                   <div className="flex-1">
-                    <p className="text-sm font-semibold text-ink-900">{emp.name}</p>
-                    <p className="text-xs text-ink-400">{emp.role}</p>
+                    <p className="text-sm font-semibold text-coal">{emp.name}</p>
+                    <p className="text-xs text-coal-soft">{emp.role}</p>
                   </div>
-                  <span className="hidden rounded-full bg-[#F7F8FA] px-3 py-1 text-xs font-semibold text-ink-500 sm:block">
+                  <span className="hidden rounded-full bg-bone px-3 py-1 text-xs font-semibold text-coal-soft sm:block">
                     {shiftCount} shift{shiftCount !== 1 ? 's' : ''}
                   </span>
                   <button
                     onClick={() => void copyStaffLink(emp)}
-                    className={`flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-bold transition ${
+                    className={`flex items-center gap-1.5 min-h-[44px] rounded-lg px-2.5 py-2 text-xs font-bold transition ${
                       copiedId === emp.id
-                        ? 'bg-brand-50 text-brand-600'
-                        : 'text-ink-400 hover:bg-brand-50 hover:text-brand-600'
+                        ? 'bg-pastel-info text-indigo2-dark'
+                        : 'text-coal-soft hover:bg-pastel-info hover:text-indigo2-dark'
                     }`}
                     aria-label={`Copy staff link for ${emp.name}`}
                     title={`Copy staff link for ${emp.name}`}
@@ -208,14 +208,14 @@ export default function Team() {
                   </button>
                   <button
                     onClick={() => openEdit(emp.id)}
-                    className="rounded-lg p-2 text-ink-400 transition hover:bg-brand-50 hover:text-brand-600"
+                    className="flex h-11 w-11 items-center justify-center rounded-lg text-coal-soft transition hover:bg-pastel-info hover:text-indigo2-dark"
                     aria-label={`Edit ${emp.name}`}
                   >
                     <Pencil className="h-4 w-4" />
                   </button>
                   <button
                     onClick={() => remove(emp.id)}
-                    className="rounded-lg p-2 text-ink-400 transition hover:bg-coral-50 hover:text-coral-500"
+                    className="flex h-11 w-11 items-center justify-center rounded-lg text-coal-soft transition hover:bg-ember-soft hover:text-ember-deep"
                     aria-label={`Remove ${emp.name}`}
                   >
                     <Trash2 className="h-4 w-4" />
@@ -230,32 +230,32 @@ export default function Team() {
       {copiedUrl && (
         <div
           role="status"
-          className="fixed bottom-5 left-1/2 z-50 flex w-[min(92vw,28rem)] -translate-x-1/2 items-center gap-3 rounded-2xl border border-brand-100 bg-white px-4 py-3 shadow-lg"
+          className="fixed bottom-5 left-1/2 z-50 flex w-[min(92vw,28rem)] -translate-x-1/2 items-center gap-3 rounded-card border border-indigo2-soft bg-white px-4 py-3 shadow-soft"
         >
-          <Check className="h-4 w-4 shrink-0 text-brand-600" />
+          <Check className="h-4 w-4 shrink-0 text-indigo2-dark" />
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-bold text-ink-900">Staff link copied</p>
-            <p className="truncate text-[11px] text-ink-400">{copiedUrl}</p>
+            <p className="text-xs font-bold text-coal">Staff link copied</p>
+            <p className="truncate text-[11px] text-coal-soft">{copiedUrl}</p>
           </div>
         </div>
       )}
 
       {showModal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-ink-950/50 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-coal/50 p-4 backdrop-blur-sm"
           onClick={() => setShowModal(false)}
         >
           <div
-            className="w-full max-w-md rounded-3xl bg-white p-7 shadow-2xl"
+            className="w-full max-w-md rounded-plate bg-white p-7 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
-              <h3 className="font-display text-lg font-bold text-ink-900">
+              <h3 className="font-display text-lg font-bold text-coal">
                 {draft.id ? 'Edit employee' : 'Add employee'}
               </h3>
               <button
                 onClick={() => setShowModal(false)}
-                className="rounded-full p-1.5 text-ink-400 transition hover:bg-ink-50"
+                className="rounded-full p-1.5 text-coal-soft transition hover:bg-bone"
                 aria-label="Close"
               >
                 <X className="h-5 w-5" />
@@ -264,7 +264,7 @@ export default function Team() {
 
             <div className="mt-5 space-y-4">
               <div>
-                <label htmlFor="emp-name" className="mb-1.5 block text-sm font-semibold text-ink-800">
+                <label htmlFor="emp-name" className="mb-1.5 block text-sm font-semibold text-coal">
                   Name
                 </label>
                 <input
@@ -273,11 +273,11 @@ export default function Team() {
                   value={draft.name}
                   onChange={(e) => setDraft((p) => ({ ...p, name: e.target.value }))}
                   placeholder="Ava Martinez"
-                  className="w-full rounded-xl border border-ink-200 px-3.5 py-2.5 text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
+                  className="w-full rounded-xl border border-bone-line px-3.5 py-2.5 text-sm outline-none transition focus:border-indigo2-dark focus:ring-2 focus:ring-indigo2/30"
                 />
               </div>
               <div>
-                <label htmlFor="emp-role" className="mb-1.5 block text-sm font-semibold text-ink-800">
+                <label htmlFor="emp-role" className="mb-1.5 block text-sm font-semibold text-coal">
                   Role
                 </label>
                 <input
@@ -286,20 +286,20 @@ export default function Team() {
                   value={draft.role}
                   onChange={(e) => setDraft((p) => ({ ...p, role: e.target.value }))}
                   placeholder="Barista"
-                  className="w-full rounded-xl border border-ink-200 px-3.5 py-2.5 text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
+                  className="w-full rounded-xl border border-bone-line px-3.5 py-2.5 text-sm outline-none transition focus:border-indigo2-dark focus:ring-2 focus:ring-indigo2/30"
                 />
               </div>
               <div>
-                <span className="mb-1.5 block text-sm font-semibold text-ink-800">Color</span>
+                <span className="mb-1.5 block text-sm font-semibold text-coal">Color</span>
                 <div className="flex gap-2">
                   {AVATAR_COLORS.map((c) => (
                     <button
                       key={c}
                       onClick={() => setDraft((p) => ({ ...p, color: c }))}
                       aria-label={`Pick color ${c}`}
-                      className={`h-8 w-8 rounded-full transition ${c} ${
+                      className={`h-11 w-11 rounded-full transition ${c} ${
                         draft.color === c
-                          ? 'ring-2 ring-brand-900 ring-offset-2'
+                          ? 'ring-2 ring-coal ring-offset-2'
                           : 'opacity-60 hover:opacity-100'
                       }`}
                     />
@@ -307,7 +307,7 @@ export default function Team() {
                 </div>
               </div>
               {error && (
-                <p className="rounded-xl bg-coral-50 px-4 py-3 text-sm font-medium text-coral-600">
+                <p className="rounded-xl bg-ember-soft px-4 py-3 text-sm font-medium text-ember-deep">
                   {error}
                 </p>
               )}
@@ -316,13 +316,13 @@ export default function Team() {
             <div className="mt-6 flex justify-end gap-3">
               <button
                 onClick={() => setShowModal(false)}
-                className="rounded-full border border-ink-200 px-5 py-2.5 text-sm font-semibold text-ink-700 transition hover:bg-ink-50"
+                className="min-h-[44px] rounded-full border border-bone-line px-5 py-2.5 text-sm font-semibold text-coal transition hover:bg-bone"
               >
                 Cancel
               </button>
               <button
                 onClick={save}
-                className="rounded-full bg-brand-900 px-6 py-2.5 text-sm font-bold text-white transition hover:bg-brand-800 active:scale-95"
+                className="min-h-[44px] rounded-full bg-indigo2-dark px-6 py-2.5 text-sm font-bold text-white transition hover:bg-indigo2-dark/90 active:scale-95"
               >
                 {draft.id ? 'Save changes' : 'Add employee'}
               </button>
