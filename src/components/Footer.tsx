@@ -13,15 +13,15 @@ const columns = [
 
 export default function Footer() {
   return (
-    <footer className="bg-ink-950 pt-16 text-ink-300">
+    <footer className="border-t border-bone-line bg-white pt-16 text-coal-soft">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid gap-12 pb-12 lg:grid-cols-[1.4fr_repeat(2,1fr)]">
           <div>
             <a href="#top" className="flex items-center gap-2">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-600 text-white">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo2-dark text-white">
                 <HomeIcon className="h-5 w-5" />
               </span>
-              <span className="font-display text-xl font-bold text-white">Shiftly</span>
+              <span className="font-display text-xl font-bold text-coal">Shiftly</span>
             </a>
             <p className="mt-4 max-w-xs text-sm leading-relaxed">
               Scheduling and photo-verified checklists for restaurants and hourly teams.
@@ -31,11 +31,11 @@ export default function Footer() {
 
           {columns.map((col) => (
             <div key={col.title}>
-              <h3 className="text-sm font-bold uppercase tracking-wider text-white">{col.title}</h3>
+              <h3 className="text-sm font-bold uppercase tracking-wider text-coal">{col.title}</h3>
               <ul className="mt-4 space-y-2.5">
                 {col.links.map((l) => (
                   <li key={l}>
-                    <a href="#signup" className="text-sm transition-colors hover:text-white">
+                    <a href="#signup" className="text-sm transition-colors hover:text-indigo2-dark">
                       {l}
                     </a>
                   </li>
@@ -45,16 +45,16 @@ export default function Footer() {
           ))}
         </div>
 
-        <div className="flex flex-col items-center justify-between gap-4 border-t border-white/10 py-8 text-xs sm:flex-row">
+        <div className="flex flex-col items-center justify-between gap-4 border-t border-bone-line py-8 text-xs sm:flex-row">
           <p>© {new Date().getFullYear()} Shiftly. All rights reserved.</p>
           <div className="flex gap-6">
-            <a href="#top" className="transition-colors hover:text-white">
+            <a href="#top" className="transition-colors hover:text-indigo2-dark">
               Privacy
             </a>
-            <a href="#top" className="transition-colors hover:text-white">
+            <a href="#top" className="transition-colors hover:text-indigo2-dark">
               Terms
             </a>
-            <a href="#top" className="transition-colors hover:text-white">
+            <a href="#top" className="transition-colors hover:text-indigo2-dark">
               Security
             </a>
           </div>

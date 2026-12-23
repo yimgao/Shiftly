@@ -6,25 +6,25 @@ const features = [
     icon: CalendarDays,
     title: 'Scheduling',
     desc: 'Build weekly schedules by store and role, publish them, and keep every shift in one place.',
-    tint: 'bg-brand-50 text-brand-600',
+    tint: 'bg-pastel-info text-indigo2-dark',
   },
   {
     icon: Camera,
     title: 'Photo-Verified Checklists',
     desc: 'Opening, closing, and sidework checklists require a photo and note, so completion comes with evidence.',
-    tint: 'bg-coral-50 text-coral-500',
+    tint: 'bg-pastel-invite text-ember-deep',
   },
   {
     icon: Smartphone,
     title: 'No-Login Staff Portal',
     desc: 'Employees open a personal link to see their published shifts and complete the checklists assigned to them.',
-    tint: 'bg-amber2-100 text-amber2-500',
+    tint: 'bg-pastel-info text-indigo2-dark',
   },
   {
     icon: Building2,
     title: 'Multi-Store & Managers',
     desc: 'Run more than one location, switch between stores, and invite managers with a short, expiring code.',
-    tint: 'bg-ink-100 text-ink-600',
+    tint: 'bg-pastel-info text-indigo2-dark',
   },
 ];
 
@@ -50,11 +50,11 @@ export default function Features() {
     <section id="features" className="bg-white py-20 lg:py-28">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-2xl text-center">
-          <p className="text-sm font-bold uppercase tracking-widest text-brand-600">Features</p>
-          <h2 className="mt-3 font-display text-3xl font-bold tracking-tight text-ink-900 sm:text-4xl lg:text-5xl">
+          <p className="text-sm font-bold uppercase tracking-widest text-indigo2-dark">Features</p>
+          <h2 className="mt-3 font-display text-3xl font-bold tracking-tight text-coal sm:text-4xl lg:text-5xl">
             Scheduling plus proof the work got done.
           </h2>
-          <p className="mt-4 text-lg leading-relaxed text-ink-500">
+          <p className="mt-4 text-lg leading-relaxed text-coal-soft">
             A focused tool for restaurants and hourly teams — no payroll, time-clock, or HR
             promises we do not deliver.
           </p>
@@ -64,7 +64,7 @@ export default function Features() {
           {features.map((f, i) => (
             <div
               key={f.title}
-              className={`group rounded-3xl border border-ink-100 bg-white p-6 shadow-sm transition-all duration-500 hover:-translate-y-1.5 hover:shadow-xl hover:shadow-ink-900/5 ${
+              className={`group rounded-card border border-bone-line bg-white p-6 shadow-soft transition-all duration-500 hover:-translate-y-1.5 ${
                 visible ? 'translate-y-0 opacity-100' : 'translate-y-8 opacity-0'
               }`}
               style={{ transitionDelay: `${i * 100}ms` }}
@@ -74,11 +74,11 @@ export default function Features() {
               >
                 <f.icon className="h-6 w-6" />
               </div>
-              <h3 className="mt-5 font-display text-lg font-bold text-ink-900">{f.title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-ink-500">{f.desc}</p>
+              <h3 className="mt-5 font-display text-lg font-bold text-coal">{f.title}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-coal-soft">{f.desc}</p>
               <a
                 href="#pricing"
-                className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-brand-600 transition group-hover:gap-2"
+                className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-indigo2-dark transition group-hover:gap-2"
               >
                 Learn more <ArrowRight className="h-4 w-4" />
               </a>
@@ -86,18 +86,18 @@ export default function Features() {
           ))}
         </div>
 
-        <div className="mt-20 rounded-[2rem] bg-ink-950 px-6 py-12 lg:px-14 lg:py-16">
-          <h3 className="text-center font-display text-2xl font-bold text-white sm:text-3xl">
+        <div className="mt-20 rounded-plate border border-bone-line bg-pastel-info px-6 py-12 lg:px-14 lg:py-16">
+          <h3 className="text-center font-display text-2xl font-bold text-coal sm:text-3xl">
             Built around proof, not promises.
           </h3>
           <div className="mt-10 grid gap-10 sm:grid-cols-3">
             {stats.map((s) => (
               <div key={s.label} className="text-center sm:text-left">
-                <p className="font-display text-4xl font-bold text-brand-400 sm:text-5xl">
+                <p className="font-display text-4xl font-bold text-indigo2-dark sm:text-5xl">
                   {s.value}
                 </p>
-                <p className="mt-1 font-semibold text-white">{s.label}</p>
-                <p className="mt-2 text-sm leading-relaxed text-ink-300">{s.desc}</p>
+                <p className="mt-1 font-semibold text-coal">{s.label}</p>
+                <p className="mt-2 text-sm leading-relaxed text-coal-soft">{s.desc}</p>
               </div>
             ))}
           </div>

@@ -28,11 +28,11 @@ export default function FAQ() {
   const [open, setOpen] = useState<number | null>(0);
 
   return (
-    <section id="faq" className="bg-ink-50 py-20 lg:py-28">
+    <section id="faq" className="bg-white py-20 lg:py-28">
       <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
         <div className="text-center">
-          <p className="text-sm font-bold uppercase tracking-widest text-brand-600">FAQs</p>
-          <h2 className="mt-3 font-display text-3xl font-bold tracking-tight text-ink-900 sm:text-4xl">
+          <p className="text-sm font-bold uppercase tracking-widest text-indigo2-dark">FAQs</p>
+          <h2 className="mt-3 font-display text-3xl font-bold tracking-tight text-coal sm:text-4xl">
             Questions, answered.
           </h2>
         </div>
@@ -43,8 +43,8 @@ export default function FAQ() {
             return (
               <div
                 key={f.q}
-                className={`overflow-hidden rounded-2xl border bg-white transition-colors ${
-                  isOpen ? 'border-brand-300' : 'border-ink-100'
+                className={`overflow-hidden rounded-card border bg-bone shadow-soft transition-colors ${
+                  isOpen ? 'border-indigo2' : 'border-bone-line'
                 }`}
               >
                 <button
@@ -52,9 +52,9 @@ export default function FAQ() {
                   className="flex w-full items-center justify-between gap-4 px-6 py-5 text-left"
                   aria-expanded={isOpen}
                 >
-                  <span className="font-semibold text-ink-900">{f.q}</span>
+                  <span className="font-semibold text-coal">{f.q}</span>
                   <ChevronDown
-                    className={`h-5 w-5 flex-shrink-0 text-brand-600 transition-transform duration-300 ${
+                    className={`h-5 w-5 flex-shrink-0 text-indigo2-dark transition-transform duration-300 ${
                       isOpen ? 'rotate-180' : ''
                     }`}
                   />
@@ -65,7 +65,7 @@ export default function FAQ() {
                   }`}
                 >
                   <div className="overflow-hidden">
-                    <p className="px-6 pb-6 text-sm leading-relaxed text-ink-600">{f.a}</p>
+                    <p className="px-6 pb-6 text-sm leading-relaxed text-coal-soft">{f.a}</p>
                   </div>
                 </div>
               </div>

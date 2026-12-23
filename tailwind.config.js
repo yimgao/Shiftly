@@ -58,12 +58,20 @@ export default {
           400: '#fbbf24',
           500: '#f59e0b',
         },
+        // v3 tokens (redesign stage 1) — old palette kept until later stages migrate
+        bone: { DEFAULT: '#FAF6EF', deep: '#F3ECDF', line: '#E7DCC8' },
+        indigo2: { DEFAULT: '#4570FF', dark: '#2F55D6', soft: '#E3EAFF' },
+        ember: { DEFAULT: '#FF6808', soft: '#FFE9DB', deep: '#9A3B00' },
+        pastel: { info: '#EEF2FF', invite: '#FFF7ED' },
+        coal: { DEFAULT: '#1C1A17', soft: '#5C564C', faint: '#8A8272' },
       },
+      borderRadius: { card: '20px', plate: '28px' },
       boxShadow: {
         card: '0 1px 3px rgba(19, 26, 38, 0.06), 0 1px 2px rgba(19, 26, 38, 0.04)',
+        soft: '0 2px 12px rgba(31,28,20,.06)',
       },
       fontFamily: {
-        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+        sans: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', '-apple-system', 'sans-serif'],
         display: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', 'sans-serif'],
       },
     },
