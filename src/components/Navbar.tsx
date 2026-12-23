@@ -3,9 +3,7 @@ import { Link } from 'react-router-dom';
 import { Menu, X, Home as HomeIcon, LogIn, UserPlus } from 'lucide-react';
 
 const navLinks = [
-  { label: 'Scheduling', href: '#features' },
-  { label: 'Payroll', href: '#features' },
-  { label: 'Customers', href: '#testimonials' },
+  { label: 'Features', href: '#features' },
   { label: 'Pricing', href: '#pricing' },
   { label: 'FAQs', href: '#faq' },
 ];

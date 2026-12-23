@@ -84,8 +84,8 @@ export default function SignupForm() {
                 You're on the list!
               </h2>
               <p className="mx-auto mt-3 max-w-md text-ink-300">
-                Thanks, {form.businessName}. We'll email <strong className="text-white">{form.email}</strong> with
-                your free account setup link shortly.
+                Thanks, {form.businessName}. We'll be in touch at <strong className="text-white">{form.email}</strong> about
+                setting up your pilot store.
               </p>
               <button
                 onClick={() => {
@@ -101,17 +101,17 @@ export default function SignupForm() {
             <div className="grid gap-10 lg:grid-cols-2 lg:items-center">
               <div>
                 <h2 className="font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
-                  Join 150k small businesses.
+                  Start with your first store.
                 </h2>
                 <p className="mt-4 leading-relaxed text-ink-300">
-                  Stop juggling platforms. Start running your team with confidence — scheduling,
-                  time clocks, and payroll in one app.
+                  Scheduling plus photo-verified checklists for your hourly team — so you know
+                  the work actually got done, even when you are not in the store.
                 </p>
                 <ul className="mt-8 space-y-3">
                   {[
-                    'Free 14-day trial of the full plan',
+                    'Free 14-day trial',
                     'No credit card required',
-                    'Set up in minutes, not days',
+                    'Guided setup for pilot stores',
                   ].map((item) => (
                     <li key={item} className="flex items-center gap-3 text-sm text-ink-200">
                       <span className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-brand-500/20">
@@ -137,7 +137,7 @@ export default function SignupForm() {
                     required
                     value={form.businessName}
                     onChange={(e) => update('businessName', e.target.value)}
-                    placeholder="Rosedale Café"
+                    placeholder="Your Restaurant"
                     className="w-full rounded-xl border border-ink-200 bg-white px-4 py-2.5 text-sm text-ink-900 placeholder-ink-300 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/25"
                   />
                 </div>
@@ -205,7 +205,7 @@ export default function SignupForm() {
                     </>
                   ) : (
                     <>
-                      <Send className="h-4 w-4" /> Get Shiftly for free
+                      <Send className="h-4 w-4" /> Request pilot access
                     </>
                   )}
                 </button>

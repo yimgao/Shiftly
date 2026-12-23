@@ -4,47 +4,50 @@ import { useEffect, useState } from 'react';
 const plans = [
   {
     name: 'Basic',
-    price: '$0',
-    period: '/mo',
-    tagline: 'For small teams just getting started',
+    price: 'Free trial',
+    period: '/ 14 days',
+    tagline: 'Software for one store',
     features: [
-      'Scheduling & time tracking',
-      'Team messaging',
-      'POS integrations',
-      'Up to 10 employees, 1 location',
+      'Weekly scheduling by role',
+      'Photo-verified opening / closing / sidework checklists',
+      'No-login staff portal for employees',
+      'Free one-page website for your store, with basic local SEO setup',
+      '1 location',
     ],
-    cta: 'Start free',
+    cta: 'Start free trial',
     featured: false,
   },
   {
     name: 'Plus',
-    price: '$30',
-    period: '/mo + $5/user',
-    tagline: 'For growing teams that need more',
+    price: 'Talk to us',
+    period: '',
+    tagline: 'Software + AI storefront care',
     features: [
       'Everything in Basic',
-      'AI-powered scheduling',
-      'GPS time tracking & geofencing',
-      'Advanced PTO tracking',
-      'Labor cost forecasting',
+      'Daily review monitoring (Google & Yelp)',
+      'Reply drafts ready for your approval — nothing posts without you',
+      'Business hours & listing consistency checks',
+      'Free professional website with local SEO and AI-search optimization',
+      'Weekly one-page storefront report',
     ],
-    cta: 'Try 14 days free',
+    cta: 'Request pilot access',
     featured: true,
-    ribbon: 'MOST POPULAR',
+    ribbon: 'PILOT',
   },
   {
-    name: 'All-in-One',
-    price: '$65',
-    period: '/mo + $9/user',
-    tagline: 'For teams that want it all',
+    name: 'Pro',
+    price: 'Talk to us',
+    period: '',
+    tagline: 'Multi-store + done-for-you service',
     features: [
-      'Everything in Plus',
-      'Full-service payroll ($39/mo base)',
-      'HR & onboarding tools',
-      'Compliance & labor law alerts',
-      'Dedicated support',
+      'Everything in Plus, across all your locations',
+      'Multi-store scheduling & manager permissions',
+      'A professional website for every location, kept up to date for you',
+      'Guided setup and staff training',
+      'Monthly operations review',
+      'Priority support',
     ],
-    cta: 'Try 14 days free',
+    cta: 'Talk to us',
     featured: false,
   },
 ];
@@ -66,10 +69,10 @@ export default function Pricing() {
         <div className="mx-auto max-w-2xl text-center">
           <p className="text-sm font-bold uppercase tracking-widest text-brand-600">Pricing</p>
           <h2 className="mt-3 font-display text-3xl font-bold tracking-tight text-ink-900 sm:text-4xl lg:text-5xl">
-            Plans that scale with your team.
+            Plans that grow with your store.
           </h2>
           <p className="mt-4 text-lg text-ink-500">
-            Start free, upgrade when you're ready. No credit card required, ever.
+            Start free for 14 days. Upgrade when you want Shiftly — and us — to do more for you.
           </p>
         </div>
 
@@ -126,6 +129,14 @@ export default function Pricing() {
             </div>
           ))}
         </div>
+
+        <p className="mx-auto mt-10 max-w-3xl text-center text-sm leading-relaxed text-ink-500">
+          Pilot offer: join as a pilot store and we will build your store website for free.
+          The free website is delivered once your paid or pilot plan starts; your domain stays
+          yours. No credit card required for the trial, and pilot pricing is agreed with you
+          directly before you pay anything. Shiftly does not run payroll or a time clock — it
+          works alongside the systems you already use.
+        </p>
       </div>
     </section>
   );

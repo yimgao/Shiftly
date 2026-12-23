@@ -4,23 +4,23 @@ import { ChevronDown } from 'lucide-react';
 const faqs = [
   {
     q: 'What is Shiftly?',
-    a: 'Shiftly is the everything app for small businesses with hourly teams. It connects employee scheduling, time tracking, and payroll in one workflow — plus hiring and onboarding, HR and compliance, and team communication — all in one mobile-first app.',
+    a: 'Shiftly is a scheduling and checklist tool for restaurants and other hourly teams. Managers build schedules, assign opening, closing, and sidework checklists, and verify completion with photo evidence.',
   },
   {
     q: 'How does Shiftly work?',
-    a: 'You build and share employee schedules, your team clocks in and out from any device, and Shiftly tracks hours in real time. It automatically flags missed punches, breaks, and overtime. When it\'s time to pay, those accurate hours flow straight into payroll — no manual re-entry.',
+    a: 'You create your store, add your team, and publish the schedule. Employees open a personal staff-portal link — no login needed — to see their shifts and complete assigned checklists with a required photo and note.',
   },
   {
-    q: 'Is the free plan really free?',
-    a: 'Yes. The Basic plan is genuinely free — no credit card, no trial period. You get scheduling, time tracking, team messaging, and POS connections for up to 10 employees at one location. When you\'re ready for more, paid plans start at $30/month per location.',
+    q: 'Is there a free trial?',
+    a: 'Yes. You can try Shiftly free for 14 days with no credit card required. If you continue as a pilot store, pricing is agreed with you directly before you pay anything.',
   },
   {
-    q: 'Does Shiftly include full-service payroll?',
-    a: 'Yes. Full-service payroll includes automated tax filing, direct deposit, W-2 and 1099 filing, contractor payments, and tip pooling. Wages, overtime, tips, and taxes are all calculated automatically, and federal, state, and local tax filings are handled for you.',
+    q: 'Does Shiftly include payroll or a time clock?',
+    a: 'No. Shiftly does not run payroll, file taxes, or track clock-ins. It focuses on scheduling and verified task completion, and works alongside whatever payroll or time-clock system you already use.',
   },
   {
-    q: 'How is Shiftly different from competitors?',
-    a: 'Most competitors are point solutions — strong at scheduling or time tracking, but you stitch several tools together. Shiftly combines everything in one app, priced per location instead of per employee, with native payroll built in: hours flow straight from the time clock to a paycheck.',
+    q: 'Can I run more than one store?',
+    a: 'Yes. Shiftly supports multiple stores under one account, each with its own schedule, team, and checklists. Managers are invited with a 6-character code that expires in 7 days and can be revoked.',
   },
 ];
 

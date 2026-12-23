@@ -1,37 +1,37 @@
-import { CalendarDays, Clock, Banknote, UserPlus, ArrowRight } from 'lucide-react';
+import { CalendarDays, Camera, Smartphone, Building2, ArrowRight } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 const features = [
   {
     icon: CalendarDays,
-    title: 'Scheduling App',
-    desc: "Save time with automated scheduling. Set your team's availability and see every shift mapped out.",
+    title: 'Scheduling',
+    desc: 'Build weekly schedules by store and role, publish them, and keep every shift in one place.',
     tint: 'bg-brand-50 text-brand-600',
   },
   {
-    icon: Clock,
-    title: 'Time Clock',
-    desc: 'Clock in and out with any device. Hours, breaks, and overtime flow into payroll-ready timesheets.',
+    icon: Camera,
+    title: 'Photo-Verified Checklists',
+    desc: 'Opening, closing, and sidework checklists require a photo and note, so completion comes with evidence.',
     tint: 'bg-coral-50 text-coral-500',
   },
   {
-    icon: Banknote,
-    title: 'Payroll',
-    desc: 'Go from timesheets to paychecks in a few clicks, with wages, taxes, and tips calculated for you.',
+    icon: Smartphone,
+    title: 'No-Login Staff Portal',
+    desc: 'Employees open a personal link to see their published shifts and complete the checklists assigned to them.',
     tint: 'bg-amber2-100 text-amber2-500',
   },
   {
-    icon: UserPlus,
-    title: 'Hiring',
-    desc: 'All-in-one hiring help that does the work for you: job posts, candidate screening, and interview booking.',
+    icon: Building2,
+    title: 'Multi-Store & Managers',
+    desc: 'Run more than one location, switch between stores, and invite managers with a short, expiring code.',
     tint: 'bg-ink-100 text-ink-600',
   },
 ];
 
 const stats = [
-  { value: '20 hrs', label: 'Saved monthly', desc: 'Managers save 20 hours per month on average with scheduling, time tracking, and payroll in one app.' },
-  { value: '85%', label: 'Rated very easy to use', desc: '85% of customers rated Shiftly as extremely easy to use, helping teams stay organized with less manual admin.' },
-  { value: '3.5M', label: 'Workers supported', desc: 'Over 3.5 million hourly employees made their work easier this year, logging over 1.2 billion hours.' },
+  { value: '14 days', label: 'Free trial', desc: 'Try the full scheduling and checklist workflow before you decide. No credit card required.' },
+  { value: 'Photo + note', label: 'Required for checklist proof', desc: 'Staff cannot mark a checklist item done without attaching evidence of the finished work.' },
+  { value: '6-char code', label: 'Manager invitations', desc: 'Invite codes are email-bound, expire in 7 days, can be revoked, and work only once.' },
 ];
 
 export default function Features() {
@@ -52,10 +52,11 @@ export default function Features() {
         <div className="mx-auto max-w-2xl text-center">
           <p className="text-sm font-bold uppercase tracking-widest text-brand-600">Features</p>
           <h2 className="mt-3 font-display text-3xl font-bold tracking-tight text-ink-900 sm:text-4xl lg:text-5xl">
-            Team management that runs itself.
+            Scheduling plus proof the work got done.
           </h2>
           <p className="mt-4 text-lg leading-relaxed text-ink-500">
-            Everything to keep your hourly team on track — off your plate.
+            A focused tool for restaurants and hourly teams — no payroll, time-clock, or HR
+            promises we do not deliver.
           </p>
         </div>
 
@@ -87,7 +88,7 @@ export default function Features() {
 
         <div className="mt-20 rounded-[2rem] bg-ink-950 px-6 py-12 lg:px-14 lg:py-16">
           <h3 className="text-center font-display text-2xl font-bold text-white sm:text-3xl">
-            Real results in every shift.
+            Built around proof, not promises.
           </h3>
           <div className="mt-10 grid gap-10 sm:grid-cols-3">
             {stats.map((s) => (

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Star, Check, Sparkles } from 'lucide-react';
+import { Check, Sparkles } from 'lucide-react';
 
 const calendarDays = [
   { day: 'Mon', shifts: [{ name: 'Ava M.', role: 'Barista', color: 'bg-brand-500' }, { name: 'Leo K.', role: 'Cashier', color: 'bg-coral-400' }] },
@@ -10,9 +10,9 @@ const calendarDays = [
 ];
 
 const phoneNotifications = [
-  { icon: 'clock', text: 'Ava clocked in at 7:02 AM', sub: '2 min early', accent: 'text-brand-600' },
-  { icon: 'swap', text: 'Leo requested a shift swap', sub: 'Friday 4–9 PM', accent: 'text-coral-500' },
-  { icon: 'star', text: 'Schedule published', sub: '6 teammates notified', accent: 'text-amber2-500' },
+  { icon: 'clock', text: 'Opening checklist submitted', sub: 'Photo proof attached', accent: 'text-brand-600' },
+  { icon: 'swap', text: 'Manager invite sent', sub: '6-character code, expires in 7 days', accent: 'text-coral-500' },
+  { icon: 'star', text: 'Schedule published', sub: 'Visible in the staff portal', accent: 'text-amber2-500' },
 ];
 
 export default function Hero() {
@@ -46,17 +46,18 @@ export default function Hero() {
           >
             <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-1.5 text-xs font-semibold tracking-wide backdrop-blur">
               <Sparkles className="h-3.5 w-3.5 text-amber2-400" />
-              NEW: AI SCHEDULING ASSISTANT
+              BUILT FOR RESTAURANTS & HOURLY TEAMS
             </div>
             <h1 className="mt-6 font-display text-4xl font-bold leading-[1.1] tracking-tight sm:text-5xl lg:text-6xl">
-              Schedule. Manage. <span className="text-brand-400">Pay.</span>
+              Schedule. Checklists. <span className="text-brand-400">Proof.</span>
             </h1>
             <p className="mt-3 font-display text-3xl font-bold leading-[1.15] tracking-tight text-white/90 sm:text-4xl">
-              All from one easy app.
+              Know the work actually got done.
             </p>
             <p className="mt-6 max-w-lg text-lg leading-relaxed text-ink-200">
-              Put payroll, scheduling, time tracking, and HR all in one place with Shiftly — built
-              for hourly teams.
+              Shiftly combines multi-store scheduling with photo-verified checklists, so owners
+              and managers can see who is working and confirm opening, closing, and sidework
+              tasks were completed.
             </p>
 
             <div className="mt-8 flex flex-wrap items-center gap-4">
@@ -76,12 +77,8 @@ export default function Hero() {
 
             <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm text-ink-300">
               <span className="flex items-center gap-1.5">
-                <span className="flex items-center gap-0.5 text-amber2-400">
-                  {[...Array(5)].map((_, i) => (
-                    <Star key={i} className="h-4 w-4 fill-current" />
-                  ))}
-                </span>
-                <strong className="text-white">4.8</strong> · 94k App Store reviews
+                <Check className="h-4 w-4 text-brand-400" />
+                14-day free trial
               </span>
               <span className="flex items-center gap-1.5">
                 <Check className="h-4 w-4 text-brand-400" />
@@ -99,7 +96,7 @@ export default function Hero() {
               <div className="mb-4 flex items-center justify-between">
                 <div>
                   <p className="text-sm font-semibold">This week's schedule</p>
-                  <p className="text-xs text-ink-300">Rosedale Café · Nov 4 – Nov 9</p>
+                  <p className="text-xs text-ink-300">Sample schedule · Nov 4 – Nov 9</p>
                 </div>
                 <span className="rounded-full bg-brand-500/20 px-3 py-1 text-xs font-semibold text-brand-300">
                   22 shifts
@@ -141,7 +138,7 @@ export default function Hero() {
             </div>
 
             <div
-              className={`absolute -bottom-8 -left-4 w-64 rounded-2xl border border-white/10 bg-ink-900/90 p-3.5 shadow-xl backdrop-blur transition-all delay-500 duration-500 sm:-left-10 ${
+              className={`static mt-4 w-full rounded-2xl border border-white/10 bg-ink-900/90 p-3.5 shadow-xl backdrop-blur transition-all delay-500 duration-500 sm:absolute sm:-bottom-8 sm:-left-10 sm:mt-0 sm:w-64 ${
                 mount ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'
               }`}
             >
