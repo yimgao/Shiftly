@@ -15,6 +15,7 @@ const plans = [
       '1 location',
     ],
     cta: 'Start free trial',
+    href: '/signup',
     featured: false,
   },
   {
@@ -31,6 +32,7 @@ const plans = [
       'Weekly one-page storefront report',
     ],
     cta: 'Request pilot access',
+    href: '#signup',
     featured: true,
     ribbon: 'PILOT',
   },
@@ -48,6 +50,7 @@ const plans = [
       'Priority support',
     ],
     cta: 'Talk to us',
+    href: '#signup',
     featured: false,
   },
 ];
@@ -117,7 +120,7 @@ export default function Pricing() {
                 ))}
               </ul>
               <a
-                href="#signup"
+                href={p.href}
                 className={`mt-8 inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-semibold transition active:scale-95 ${
                   p.featured
                     ? 'bg-brand-500 text-white hover:bg-brand-400'

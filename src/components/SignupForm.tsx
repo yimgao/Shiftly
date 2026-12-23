@@ -101,17 +101,17 @@ export default function SignupForm() {
             <div className="grid gap-10 lg:grid-cols-2 lg:items-center">
               <div>
                 <h2 className="font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
-                  Start with your first store.
+                  Want the pilot service?
                 </h2>
                 <p className="mt-4 leading-relaxed text-ink-300">
-                  Scheduling plus photo-verified checklists for your hourly team — so you know
-                  the work actually got done, even when you are not in the store.
+                  Tell us about your store and we will set up the pilot with you — scheduling,
+                  photo-verified checklists, AI storefront care, and your free store website.
                 </p>
                 <ul className="mt-8 space-y-3">
                   {[
-                    'Free 14-day trial',
-                    'No credit card required',
-                    'Guided setup for pilot stores',
+                    'Free store website with SEO & AI-search setup',
+                    'Guided setup — we configure it with you',
+                    'Nothing posts or changes without your approval',
                   ].map((item) => (
                     <li key={item} className="flex items-center gap-3 text-sm text-ink-200">
                       <span className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-brand-500/20">
@@ -209,6 +209,12 @@ export default function SignupForm() {
                     </>
                   )}
                 </button>
+                <p className="text-center text-xs text-ink-400">
+                  Prefer to start on your own?{' '}
+                  <a href="/signup" className="font-semibold text-brand-600 hover:underline">
+                    Create your free account
+                  </a>
+                </p>
                 <p className="flex items-center justify-center gap-1.5 text-xs text-ink-400">
                   <ShieldCheck className="h-3.5 w-3.5 text-brand-500" />
                   We'll never share your info. No credit card required.

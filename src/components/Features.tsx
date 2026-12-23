@@ -77,7 +77,7 @@ export default function Features() {
               <h3 className="mt-5 font-display text-lg font-bold text-ink-900">{f.title}</h3>
               <p className="mt-2 text-sm leading-relaxed text-ink-500">{f.desc}</p>
               <a
-                href="#signup"
+                href="#pricing"
                 className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-brand-600 transition group-hover:gap-2"
               >
                 Learn more <ArrowRight className="h-4 w-4" />

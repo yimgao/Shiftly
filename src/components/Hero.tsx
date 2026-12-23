@@ -62,7 +62,7 @@ export default function Hero() {
 
             <div className="mt-8 flex flex-wrap items-center gap-4">
               <a
-                href="#signup"
+                href="/signup"
                 className="rounded-full bg-brand-500 px-7 py-3.5 text-base font-semibold text-white shadow-lg shadow-brand-500/30 transition hover:bg-brand-400 hover:shadow-brand-400/40 active:scale-95"
               >
                 Get started for free
