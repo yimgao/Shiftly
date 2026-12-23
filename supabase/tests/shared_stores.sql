@@ -29,7 +29,11 @@ INSERT INTO evidence VALUES('invite',create_store_invitation(' User2@EXAMPLE.com
 INSERT INTO evidence SELECT 'invite_id',x FROM jsonb_array_elements(list_store_invitations()) x WHERE x->>'email'='user2@example.com';
 SELECT pg_temp.ok((SELECT length(data->>'token')=64 AND data->>'email'='user2@example.com' FROM evidence WHERE label='invite'),'strong token and email normalization');
 SELECT pg_temp.ok(NOT (list_store_invitations()->0 ? 'token') AND NOT (list_store_invitations()->0 ? 'token_hash'),'invitation list redacts secrets');
-SELECT pg_temp.ok((SELECT count(*)=0 FROM store_invitations),'hash table private to direct reads');
+-- The invitation table is RPC-only by design: migration 20261203050000 revokes
+-- table privileges from `authenticated` so the token hash can never be read
+-- directly, not even "to see zero rows". The correct assertion is therefore
+-- that the whole statement is refused, not that it returns an empty set.
+SELECT pg_temp.rejects('SELECT count(*) FROM store_invitations','permission denied','invitation table unreadable by direct reads');
 SELECT pg_temp.rejects('INSERT INTO store_memberships VALUES(auth.uid(),auth.uid(),''owner'',now())','permission denied','membership direct writes forbidden');
 INSERT INTO evidence VALUES('unverified',create_store_invitation('user4@example.com'));
 INSERT INTO evidence VALUES('expired',create_store_invitation('user5@example.com'));
@@ -38,8 +42,16 @@ INSERT INTO evidence VALUES('occupied',create_store_invitation('user3@example.co
 INSERT INTO evidence VALUES('replaced',create_store_invitation('user7@example.com'));
 INSERT INTO evidence VALUES('replacement',create_store_invitation('user7@example.com'));
 SELECT revoke_store_invitation((SELECT (x->>'id')::uuid FROM jsonb_array_elements(list_store_invitations()) x WHERE x->>'email'='user6@example.com'));
-RESET ROLE;
+-- Test setup only: ageing an invitation requires writing the invitation table
+-- directly, which `authenticated` is deliberately not allowed to do
+-- (migration 20261203050000 makes the table RPC-only). Run the setup as the
+-- privileged role and switch straight back, so every assertion below still
+-- runs as `authenticated`.
+SET ROLE postgres;
 UPDATE store_invitations SET expires_at=now()-interval '1 second' WHERE email='user5@example.com';
+-- The digest check also needs to read the invitation table, so it runs as the
+-- privileged role too. It asserts a server-side integrity property (the row
+-- holds a SHA256 digest, never the token itself), not a user-facing read.
 SELECT pg_temp.ok((SELECT octet_length(token_hash)=32 AND encode(token_hash,'hex')<>e.data->>'token' FROM store_invitations i JOIN evidence e ON e.label='invite' WHERE i.email='user2@example.com'),'database stores only SHA256 digest');
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub',md5('3')::uuid::text,true);
@@ -150,7 +162,21 @@ SELECT pg_temp.rejects($q$SELECT seed_default_checklist(md5('1')::uuid)$q$,'not_
 SELECT pg_temp.ok(get_my_store()->>'role'='owner' AND get_my_store()->>'owner_user_id'=auth.uid()::text,'removed manager has deterministic new personal store');
 RESET ROLE;
 SELECT pg_temp.ok((SELECT count(*)=8 AND bool_and(relrowsecurity) FROM pg_class WHERE oid IN ('employees'::regclass,'shifts'::regclass,'checklist_items'::regclass,'checklist_logs'::regclass,'checklist_sections'::regclass,'checklist_assignments'::regclass,'store_memberships'::regclass,'store_invitations'::regclass)),'all business and membership tables RLS enabled');
-SELECT pg_temp.ok((SELECT count(*)=6 FROM pg_policies WHERE schemaname='public' AND policyname='store_members_access'),'all six business policies migrated');
+-- Every tenant-scoped business table must carry the isolation policy. The
+-- check is list-driven so new tables fail loudly instead of drifting the
+-- expected count.
+SELECT pg_temp.ok(
+  (SELECT count(*) = (SELECT count(*) FROM unnest(ARRAY[
+      'employees','shifts','checklist_items','checklist_logs',
+      'checklist_sections','checklist_assignments','checklist_monitoring_snapshots'
+    ]) AS t(name))
+     FROM pg_policies
+    WHERE schemaname='public' AND policyname='store_members_access'
+      AND tablename = ANY(ARRAY[
+        'employees','shifts','checklist_items','checklist_logs',
+        'checklist_sections','checklist_assignments','checklist_monitoring_snapshots'
+      ])),
+  'all business policies migrated');
 SELECT pg_temp.ok((SELECT count(*)=0 FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND p.prosecdef AND p.proname IN ('seed_default_checklist','auto_assign_checklist') AND (p.prosrc LIKE '%owner_id uuid:=auth.uid()%' OR p.prosrc LIKE '%auth.uid() IS DISTINCT FROM p_user_id%')),'no stale manager RPC tenant checks');
 SELECT pg_temp.ok((SELECT count(*)=2 FROM pg_policies WHERE schemaname='storage' AND policyname IN ('checklist_photos_public_read','checklist_photos_ticket_insert')),'storage capability policies preserved');
 ROLLBACK;

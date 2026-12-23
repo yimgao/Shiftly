@@ -20,7 +20,7 @@ try:
     def sql(text):
         return run(['docker','exec','-i',NAME,'psql','-X','-q','-U','postgres','-v','ON_ERROR_STOP=1'],input=text)
     sql((ROOT/'supabase/tests/checklist_shims.sql').read_text())
-    sql('CREATE TABLE auth.users(id uuid PRIMARY KEY,email text,email_confirmed_at timestamptz,confirmed_at timestamptz,raw_user_meta_data jsonb DEFAULT \'{}\'::jsonb);')
+    sql('CREATE TABLE IF NOT EXISTS auth.users(id uuid PRIMARY KEY,email text,email_confirmed_at timestamptz,confirmed_at timestamptz,raw_user_meta_data jsonb DEFAULT \'{}\'::jsonb);')
     for path in sorted((ROOT/'supabase/migrations').glob('*.sql')):
         sql(path.read_text())
         print('Applied:',path.name)

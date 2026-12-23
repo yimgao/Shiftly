@@ -8,6 +8,10 @@ CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
  SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid
 $$;
 GRANT USAGE ON SCHEMA auth TO anon,authenticated;
+-- Migrations REVOKE table privileges from these roles and re-grant selectively.
+-- Supabase's own roles keep USAGE on public, so the local harness must too or
+-- assertions fail on a missing schema grant instead of the policy under test.
+GRANT USAGE ON SCHEMA public TO anon,authenticated,service_role;
 -- Several migrations read auth.users (referential checks and the free-trial
 -- window), so the local harness has to carry a stand-in table with the same
 -- columns production exposes.
