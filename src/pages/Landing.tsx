@@ -8,7 +8,7 @@ import Footer from '@/components/Footer';
 
 export default function Landing() {
   return (
-    <div className="min-h-screen bg-bone font-sans text-coal antialiased">
+    <div className="min-h-screen bg-bone dark:bg-[#171512] font-sans text-coal dark:text-[#F5F0E6] antialiased">
       <Navbar />
       <main>
         <Hero />

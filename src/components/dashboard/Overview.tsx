@@ -105,12 +105,12 @@ export default function Overview() {
   const sideWorkTotal = sideWork.reduce((total, entry) => total + entry.tasks.length, 0);
 
   if (loading) {
-    return <div className="text-sm text-coal-soft">Loading the store overview…</div>;
+    return <div className="text-sm text-coal-soft dark:text-[#C9C0AE]">Loading the store overview…</div>;
   }
 
   if (error) {
     return (
-      <div role="alert" className="rounded-card bg-ember-soft p-4 text-sm text-ember-deep">
+      <div role="alert" className="rounded-card bg-ember-soft dark:bg-[#3A2A1E] p-4 text-sm text-ember-deep dark:text-[#FFB37E]">
         {error}
       </div>
     );
@@ -119,8 +119,8 @@ export default function Overview() {
   return (
     <div className="space-y-6">
       <header>
-        <h1 className="font-display text-2xl font-bold text-coal">Overview</h1>
-        <p className="mt-1 text-sm text-coal-soft">
+        <h1 className="font-display text-2xl font-bold text-coal dark:text-[#F5F0E6]">Overview</h1>
+        <p className="mt-1 text-sm text-coal-soft dark:text-[#C9C0AE]">
           {new Date(`${today}T12:00:00`).toLocaleDateString('en-US', {
             weekday: 'long',
             month: 'long',
@@ -133,9 +133,9 @@ export default function Overview() {
       {metrics.unpublishedDays > 0 && (
         <div
           role="status"
-          className="flex items-start gap-3 rounded-card border border-ember/40 bg-pastel-invite p-4 text-sm text-coal"
+          className="flex items-start gap-3 rounded-card border border-ember/40 bg-pastel-invite dark:bg-[#3A2A1E] p-4 text-sm text-coal dark:text-[#F5F0E6]"
         >
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-ember-deep" aria-hidden="true" />
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-ember-deep dark:text-[#FFB37E]" aria-hidden="true" />
           <p>
             <span className="font-semibold">
               {metrics.unpublishedDays} {metrics.unpublishedDays === 1 ? 'day is' : 'days are'} still
@@ -176,15 +176,15 @@ export default function Overview() {
       </section>
 
       <section aria-labelledby="overview-roster">
-        <h2 id="overview-roster" className="text-sm font-bold uppercase tracking-wide text-coal-soft">
+        <h2 id="overview-roster" className="text-sm font-bold uppercase tracking-wide text-coal-soft dark:text-[#C9C0AE]">
           Today's roster
         </h2>
         {roster.length === 0 ? (
-          <p className="mt-3 rounded-card border border-dashed border-bone-line p-6 text-center text-sm text-coal-soft">
+          <p className="mt-3 rounded-card border border-dashed border-bone-line dark:border-[#35302A] p-6 text-center text-sm text-coal-soft dark:text-[#C9C0AE]">
             No team members yet. Add staff on the Team tab to see them here.
           </p>
         ) : (
-          <ul className="mt-3 divide-y divide-bone-line overflow-hidden rounded-card border border-bone-line bg-white">
+          <ul className="mt-3 divide-y divide-bone-line dark:divide-[#35302A] overflow-hidden rounded-card border border-bone-line dark:border-[#35302A] bg-white dark:bg-[#211E1A]">
             {roster.map((entry) => (
               <li key={entry.employeeId} className="flex items-center gap-3 px-4 py-3">
                 <span
@@ -194,24 +194,24 @@ export default function Overview() {
                   {entry.name.slice(0, 1).toUpperCase()}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-semibold text-coal">{entry.name}</span>
-                  <span className="block truncate text-xs text-coal-soft">{entry.role}</span>
+                  <span className="block truncate text-sm font-semibold text-coal dark:text-[#F5F0E6]">{entry.name}</span>
+                  <span className="block truncate text-xs text-coal-soft dark:text-[#C9C0AE]">{entry.role}</span>
                 </span>
                 <span className="shrink-0 text-right">
                   {entry.unscheduled ? (
-                    <span className="rounded-full bg-bone px-2.5 py-1 text-xs font-semibold text-coal-soft">
+                    <span className="rounded-full bg-bone dark:bg-[#171512] px-2.5 py-1 text-xs font-semibold text-coal-soft dark:text-[#C9C0AE]">
                       Not scheduled
                     </span>
                   ) : entry.off ? (
-                    <span className="rounded-full bg-bone px-2.5 py-1 text-xs font-semibold text-coal-soft">
+                    <span className="rounded-full bg-bone dark:bg-[#171512] px-2.5 py-1 text-xs font-semibold text-coal-soft dark:text-[#C9C0AE]">
                       Day off
                     </span>
                   ) : (
                     <>
-                      <span className="block text-sm font-semibold text-coal">
+                      <span className="block text-sm font-semibold text-coal dark:text-[#F5F0E6]">
                         {formatHours(entry.hours)}
                       </span>
-                      <span className="block text-xs text-coal-soft">
+                      <span className="block text-xs text-coal-soft dark:text-[#C9C0AE]">
                         {entry.times
                           .map(([start, end]) => `${formatClock(start)} – ${formatClock(end)}`)
                           .join(' · ')}
@@ -227,18 +227,18 @@ export default function Overview() {
 
       <section aria-labelledby="overview-sidework">
         <div className="flex items-baseline justify-between gap-3">
-          <h2 id="overview-sidework" className="text-sm font-bold uppercase tracking-wide text-coal-soft">
+          <h2 id="overview-sidework" className="text-sm font-bold uppercase tracking-wide text-coal-soft dark:text-[#C9C0AE]">
             Side work today
           </h2>
           {sideWorkTotal > 0 && (
-            <span className="text-xs font-semibold text-coal-soft">
+            <span className="text-xs font-semibold text-coal-soft dark:text-[#C9C0AE]">
               {sideWorkDone} of {sideWorkTotal} done
             </span>
           )}
         </div>
 
         {sideWork.length === 0 ? (
-          <p className="mt-3 rounded-card border border-dashed border-bone-line p-6 text-center text-sm text-coal-soft">
+          <p className="mt-3 rounded-card border border-dashed border-bone-line dark:border-[#35302A] p-6 text-center text-sm text-coal-soft dark:text-[#C9C0AE]">
             No side work assigned for today. Assign sections on the Checklists tab.
           </p>
         ) : (
@@ -246,41 +246,41 @@ export default function Overview() {
             {sideWork.map((entry) => (
               <article
                 key={`${entry.sectionId}-${entry.employeeId}`}
-                className="overflow-hidden rounded-card border border-bone-line bg-white"
+                className="overflow-hidden rounded-card border border-bone-line dark:border-[#35302A] bg-white dark:bg-[#211E1A]"
               >
-                <header className="flex items-center justify-between gap-3 border-b border-bone-line px-4 py-3">
+                <header className="flex items-center justify-between gap-3 border-b border-bone-line dark:border-[#35302A] px-4 py-3">
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-coal">{entry.sectionName}</p>
-                    <p className="truncate text-xs text-coal-soft">
+                    <p className="truncate text-sm font-semibold text-coal dark:text-[#F5F0E6]">{entry.sectionName}</p>
+                    <p className="truncate text-xs text-coal-soft dark:text-[#C9C0AE]">
                       {entry.category} · {entry.employeeName}
                     </p>
                   </div>
-                  <span className="shrink-0 rounded-full bg-bone px-2.5 py-1 text-xs font-semibold text-coal-soft">
+                  <span className="shrink-0 rounded-full bg-bone dark:bg-[#171512] px-2.5 py-1 text-xs font-semibold text-coal-soft dark:text-[#C9C0AE]">
                     {entry.completedCount}/{entry.tasks.length}
                   </span>
                 </header>
-                <ul className="divide-y divide-bone-line">
+                <ul className="divide-y divide-bone-line dark:divide-[#35302A]">
                   {entry.tasks.map((task) => (
                     <li key={task.taskId} className="flex items-start gap-3 px-4 py-3">
                       {task.completed ? (
                         <CheckCircle2
-                          className="mt-0.5 h-4 w-4 shrink-0 text-indigo2-dark"
+                          className="mt-0.5 h-4 w-4 shrink-0 text-indigo2-dark dark:text-[#9DB4FF]"
                           aria-hidden="true"
                         />
                       ) : (
                         <CircleDashed
-                          className="mt-0.5 h-4 w-4 shrink-0 text-coal-faint"
+                          className="mt-0.5 h-4 w-4 shrink-0 text-coal-faint dark:text-[#9A917F]"
                           aria-hidden="true"
                         />
                       )}
                       <div className="min-w-0 flex-1">
                         <p
-                          className={`break-words text-sm ${task.completed ? 'text-coal-soft line-through' : 'text-coal'}`}
+                          className={`break-words text-sm ${task.completed ? 'text-coal-soft dark:text-[#C9C0AE] line-through' : 'text-coal dark:text-[#F5F0E6]'}`}
                         >
                           {task.label}
                         </p>
                         {task.standard && (
-                          <p className="mt-0.5 break-words text-xs text-coal-soft">{task.standard}</p>
+                          <p className="mt-0.5 break-words text-xs text-coal-soft dark:text-[#C9C0AE]">{task.standard}</p>
                         )}
                       </div>
                       {task.standardPhotoUrl && (
@@ -288,7 +288,7 @@ export default function Overview() {
                           type="button"
                           onClick={() => setPhoto({ url: task.standardPhotoUrl, label: task.label })}
                           aria-label={`View reference photo for ${task.label}`}
-                          className="shrink-0 overflow-hidden rounded-lg border border-bone-line focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo2-dark"
+                          className="shrink-0 overflow-hidden rounded-lg border border-bone-line dark:border-[#35302A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo2-dark"
                         >
                           <img
                             src={task.standardPhotoUrl}
@@ -308,12 +308,12 @@ export default function Overview() {
       </section>
 
       <section aria-label="AI report">
-        <div className="rounded-card border border-dashed border-indigo2-soft bg-pastel-info p-5">
+        <div className="rounded-card border border-dashed border-indigo2-soft dark:border-[#2A3358] bg-pastel-info dark:bg-[#232A44] p-5">
           <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-coal-soft" aria-hidden="true" />
-            <h2 className="text-sm font-bold text-coal">AI report</h2>
+            <Sparkles className="h-4 w-4 text-coal-soft dark:text-[#C9C0AE]" aria-hidden="true" />
+            <h2 className="text-sm font-bold text-coal dark:text-[#F5F0E6]">AI report</h2>
           </div>
-          <p className="mt-1.5 text-sm text-coal-soft">
+          <p className="mt-1.5 text-sm text-coal-soft dark:text-[#C9C0AE]">
             A plain-language summary of the week — staffing gaps, side work that slipped, and what
             to fix first — is on the way.
           </p>
@@ -332,7 +332,7 @@ export default function Overview() {
             <img
               src={photo.url}
               alt={`Reference for ${photo.label}`}
-              className="max-h-[75dvh] w-full rounded-card bg-white object-contain"
+              className="max-h-[75dvh] w-full rounded-card bg-white dark:bg-[#211E1A] object-contain"
             />
             <p className="mt-3 text-center text-sm text-white/80">{photo.label}</p>
           </div>
@@ -354,14 +354,14 @@ function MetricCard({
   tone: 'brand' | 'muted';
 }) {
   return (
-    <div className="rounded-card border border-bone-line bg-white p-4">
+    <div className="rounded-card border border-bone-line dark:border-[#35302A] bg-white dark:bg-[#211E1A] p-4">
       <div
-        className={`flex items-center gap-1.5 text-xs font-semibold ${tone === 'brand' ? 'text-indigo2-dark' : 'text-coal-soft'}`}
+        className={`flex items-center gap-1.5 text-xs font-semibold ${tone === 'brand' ? 'text-indigo2-dark dark:text-[#9DB4FF]' : 'text-coal-soft dark:text-[#C9C0AE]'}`}
       >
         {icon}
         {label}
       </div>
-      <p className="mt-1.5 font-display text-2xl font-bold text-coal">{value}</p>
+      <p className="mt-1.5 font-display text-2xl font-bold text-coal dark:text-[#F5F0E6]">{value}</p>
     </div>
   );
 }

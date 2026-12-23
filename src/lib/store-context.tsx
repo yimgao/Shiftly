@@ -88,9 +88,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const protectedRoute = pathname === '/store-settings' || pathname === '/app' || pathname.startsWith('/app/');
   const blocked = protectedRoute && user && (loading || !store);
   return <StoreContext.Provider value={{ ownerUserId: store?.owner_user_id ?? null, role: store?.role ?? null, stores, activeStore, loading, error, refreshStore, switchStore, switching }}>
-    {blocked ? <main className="min-h-screen bg-ink-50 p-6 text-ink-800"><section className="mx-auto mt-20 max-w-lg rounded-2xl border border-ink-100 bg-white p-6 shadow-card">
+    {blocked ? <main className="min-h-screen bg-bone dark:bg-[#171512] p-6 text-coal dark:text-[#F5F0E6]"><section className="mx-auto mt-20 max-w-lg rounded-2xl border border-bone-line dark:border-[#35302A] bg-white dark:bg-[#211E1A] p-6 shadow-card">
       <h1 className="font-display text-xl font-bold">{loading ? 'Loading your store…' : 'Store unavailable'}</h1>
-      {!loading && <><p role="alert" className="mt-3 text-sm text-coral-700">{error || 'Your store membership could not be verified. Changes are blocked.'}</p><button className="mt-5 rounded-xl bg-brand-600 px-4 py-2 font-semibold text-white" onClick={() => void refreshStore()}>Retry</button><button className="ml-4 text-sm text-ink-600" onClick={() => void signOut()}>Sign out</button></>}
+      {!loading && <><p role="alert" className="mt-3 text-sm text-ember-deep dark:text-[#FFB37E]">{error || 'Your store membership could not be verified. Changes are blocked.'}</p><button className="mt-5 rounded-xl bg-indigo2-dark px-4 py-2 font-semibold text-white" onClick={() => void refreshStore()}>Retry</button><button className="ml-4 text-sm text-coal-soft dark:text-[#C9C0AE]" onClick={() => void signOut()}>Sign out</button></>}
     </section></main> : <div key={`${identityKey}:${protectedRoute ? store?.owner_user_id ?? 'unresolved' : 'public'}`} className="contents">{children}</div>}
   </StoreContext.Provider>;
 }

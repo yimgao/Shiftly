@@ -65,20 +65,20 @@ export default function InvitationPrompt() {
 
   return (
     <div className="fixed inset-x-0 bottom-0 z-40 px-4 pb-4 sm:inset-x-auto sm:bottom-6 sm:right-6 sm:px-0 sm:pb-0">
-      <div className="mx-auto max-w-sm rounded-card border border-bone-line bg-pastel-invite p-4 shadow-soft sm:w-96">
+      <div className="mx-auto max-w-sm rounded-card border border-bone-line dark:border-[#35302A] bg-pastel-invite dark:bg-[#3A2A1E] p-4 shadow-soft sm:w-96">
         <div className="flex items-start gap-3">
-          <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-white text-ember-deep">
+          <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-white dark:bg-[#211E1A] text-ember-deep dark:text-[#FFB37E]">
             <Bell className="h-4 w-4" aria-hidden="true" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="font-display text-sm font-bold text-coal">
+            <p className="font-display text-sm font-bold text-coal dark:text-[#F5F0E6]">
               {invitations.length === 1 ? 'You have a store invitation' : `You have ${invitations.length} store invitations`}
             </p>
             <ul className="mt-2 space-y-2">
               {invitations.map((invitation) => (
-                <li key={invitation.invitation_id} className="rounded-card border border-bone-line bg-white p-3">
-                  <p className="truncate text-sm font-semibold text-coal">{invitation.store_name}</p>
-                  <p className="mt-0.5 text-xs text-coal-soft">
+                <li key={invitation.invitation_id} className="rounded-card border border-bone-line dark:border-[#35302A] bg-white dark:bg-[#211E1A] p-3">
+                  <p className="truncate text-sm font-semibold text-coal dark:text-[#F5F0E6]">{invitation.store_name}</p>
+                  <p className="mt-0.5 text-xs text-coal-soft dark:text-[#C9C0AE]">
                     from {invitation.owner_name} · expires {new Date(invitation.expires_at).toLocaleDateString()}
                   </p>
                   <button
@@ -92,10 +92,10 @@ export default function InvitationPrompt() {
                 </li>
               ))}
             </ul>
-            {error && <p role="alert" className="mt-2 rounded-lg bg-ember-soft px-2 py-1 text-xs font-medium text-ember-deep">{error}</p>}
+            {error && <p role="alert" className="mt-2 rounded-lg bg-ember-soft dark:bg-[#3A2A1E] px-2 py-1 text-xs font-medium text-ember-deep dark:text-[#FFB37E]">{error}</p>}
             <Link
               to="/join-code"
-              className="mt-3 inline-flex min-h-[44px] items-center text-xs font-semibold text-indigo2-dark hover:underline"
+              className="mt-3 inline-flex min-h-[44px] items-center text-xs font-semibold text-indigo2-dark dark:text-[#9DB4FF] hover:underline"
             >
               Enter a code instead
             </Link>
@@ -104,7 +104,7 @@ export default function InvitationPrompt() {
             type="button"
             onClick={() => setDismissed(true)}
             aria-label="Dismiss invitations"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-coal-faint transition hover:bg-white hover:text-coal"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-coal-faint dark:text-[#9A917F] transition hover:bg-white dark:hover:bg-[#211E1A] hover:text-coal dark:hover:text-[#F5F0E6]"
           >
             <X className="h-4 w-4" />
           </button>

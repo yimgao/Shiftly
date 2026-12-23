@@ -6,9 +6,9 @@ import { getSupabase } from '@/lib/supabase';
 import { uploadStandardPhoto } from '@/lib/standard-photo';
 import { useStore } from '@/lib/useStore';
 
-const field = 'mt-1.5 w-full rounded-xl border border-bone-line bg-white px-3.5 py-2.5 text-sm text-coal outline-none focus:border-indigo2-dark focus:ring-2 focus:ring-indigo2/30';
+const field = 'mt-1.5 w-full rounded-xl border border-bone-line dark:border-[#35302A] bg-white dark:bg-[#211E1A] px-3.5 py-2.5 text-sm text-coal dark:text-[#F5F0E6] outline-none focus:border-indigo2-dark focus:ring-2 focus:ring-indigo2/30';
 const primary = 'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-indigo2-dark px-4 py-2.5 text-sm font-bold text-white transition hover:bg-indigo2-dark/90 disabled:cursor-not-allowed disabled:opacity-50';
-const secondary = 'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-bone-line bg-white px-4 py-2.5 text-sm font-semibold text-coal hover:bg-bone disabled:cursor-not-allowed disabled:opacity-50';
+const secondary = 'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-bone-line dark:border-[#35302A] bg-white dark:bg-[#211E1A] px-4 py-2.5 text-sm font-semibold text-coal dark:text-[#F5F0E6] hover:bg-bone dark:hover:bg-[#171512] disabled:cursor-not-allowed disabled:opacity-50';
 
 type TaskFields = {
   id: string;
@@ -41,10 +41,10 @@ function Modal({ title, onClose, busy = false, children }: { title: string; onCl
     dialog?.showModal();
     return () => { dialog?.close(); previous?.focus(); };
   }, []);
-  return <dialog ref={ref} aria-label={title} aria-modal="true" onCancel={(event) => { event.preventDefault(); if (!busy) onClose(); }} className="m-auto max-h-[90dvh] w-[calc(100vw-2rem)] max-w-2xl overflow-x-hidden overflow-y-auto rounded-plate bg-white p-5 text-coal shadow-2xl backdrop:bg-coal/50 backdrop:backdrop-blur-sm sm:p-7">
+  return <dialog ref={ref} aria-label={title} aria-modal="true" onCancel={(event) => { event.preventDefault(); if (!busy) onClose(); }} className="m-auto max-h-[90dvh] w-[calc(100vw-2rem)] max-w-2xl overflow-x-hidden overflow-y-auto rounded-plate bg-white dark:bg-[#211E1A] p-5 text-coal dark:text-[#F5F0E6] shadow-2xl backdrop:bg-coal/50 backdrop:backdrop-blur-sm sm:p-7">
     <div className="mb-5 flex items-center justify-between gap-4">
       <h2 className="font-display text-lg font-bold">{title}</h2>
-      <button type="button" disabled={busy} onClick={onClose} aria-label="Close dialog" className="rounded-full p-2 text-coal-soft hover:bg-bone disabled:opacity-50"><X className="h-5 w-5" /></button>
+      <button type="button" disabled={busy} onClick={onClose} aria-label="Close dialog" className="rounded-full p-2 text-coal-soft dark:text-[#C9C0AE] hover:bg-bone dark:hover:bg-[#171512] disabled:opacity-50"><X className="h-5 w-5" /></button>
     </div>
     {children}
   </dialog>;
@@ -77,28 +77,28 @@ function TaskInputs({
   onRemovePhoto: () => void;
 }) {
   return <div className="space-y-3">
-    <label className="block text-sm font-semibold text-coal" htmlFor={`${prefix}-name`}>Name
+    <label className="block text-sm font-semibold text-coal dark:text-[#F5F0E6]" htmlFor={`${prefix}-name`}>Name
       <input id={`${prefix}-name`} required maxLength={200} value={value.label} onChange={(event) => onChange({ ...value, label: event.target.value })} className={field} placeholder="e.g. Prepare the coffee station" />
     </label>
-    <label className="block text-sm font-semibold text-coal" htmlFor={`${prefix}-description`}>Description
+    <label className="block text-sm font-semibold text-coal dark:text-[#F5F0E6]" htmlFor={`${prefix}-description`}>Description
       <textarea id={`${prefix}-description`} rows={2} value={value.description} onChange={(event) => onChange({ ...value, description: event.target.value })} className={field} placeholder="What should the team do?" />
     </label>
-    <label className="block text-sm font-semibold text-coal" htmlFor={`${prefix}-standard`}>Standard
+    <label className="block text-sm font-semibold text-coal dark:text-[#F5F0E6]" htmlFor={`${prefix}-standard`}>Standard
       <textarea id={`${prefix}-standard`} rows={2} value={value.standard} onChange={(event) => onChange({ ...value, standard: event.target.value })} className={field} placeholder="What does a completed task look like?" />
     </label>
     <div>
-      <span className="block text-sm font-semibold text-coal">Reference photo</span>
-      <p className="mt-1 text-xs text-coal-soft">Show the team what a finished task looks like. Employees see this while they work the task.</p>
+      <span className="block text-sm font-semibold text-coal dark:text-[#F5F0E6]">Reference photo</span>
+      <p className="mt-1 text-xs text-coal-soft dark:text-[#C9C0AE]">Show the team what a finished task looks like. Employees see this while they work the task.</p>
       {value.standardPhotoUrl
         ? <div className="mt-2 flex items-start gap-3">
             <img
               src={value.standardPhotoUrl}
               alt={`Reference for ${value.label || 'this task'}`}
-              className="h-24 w-32 rounded-xl border border-bone-line object-cover"
+              className="h-24 w-32 rounded-xl border border-bone-line dark:border-[#35302A] object-cover"
             />
             <div className="flex flex-col gap-2">
               <button type="button" disabled={uploadBusy} onClick={onRemovePhoto} className={secondary}>Remove photo</button>
-              {uploadBusy && <span className="text-xs text-coal-soft">Uploading…</span>}
+              {uploadBusy && <span className="text-xs text-coal-soft dark:text-[#C9C0AE]">Uploading…</span>}
             </div>
           </div>
         : <label className={`${secondary} mt-2 cursor-pointer`}>
@@ -116,7 +116,7 @@ function TaskInputs({
               }}
             />
           </label>}
-      {uploadError && <p role="alert" className="mt-2 text-sm text-ember-deep">{uploadError}</p>}
+      {uploadError && <p role="alert" className="mt-2 text-sm text-ember-deep dark:text-[#FFB37E]">{uploadError}</p>}
     </div>
   </div>;
 }
@@ -412,22 +412,22 @@ export default function Checklists() {
     const done = item.completedOn.includes(selectedDate);
     const photoUrl = item.photos?.[selectedDate];
     return <>
-      <p className="mt-2 whitespace-pre-wrap break-words text-sm text-coal-soft"><span className="font-semibold text-coal">Description: </span>{item.description || 'No description yet.'}</p>
-      <p className="mt-1 whitespace-pre-wrap break-words text-sm text-coal-soft"><span className="font-semibold text-coal">Standard: </span>{item.standard || 'No standard yet.'}</p>
+      <p className="mt-2 whitespace-pre-wrap break-words text-sm text-coal-soft dark:text-[#C9C0AE]"><span className="font-semibold text-coal dark:text-[#F5F0E6]">Description: </span>{item.description || 'No description yet.'}</p>
+      <p className="mt-1 whitespace-pre-wrap break-words text-sm text-coal-soft dark:text-[#C9C0AE]"><span className="font-semibold text-coal dark:text-[#F5F0E6]">Standard: </span>{item.standard || 'No standard yet.'}</p>
       {item.standardPhotoUrl && <button
         type="button"
         onClick={() => setPhoto({ url: item.standardPhotoUrl, label: item.label })}
-        className="mt-2 overflow-hidden rounded-xl border border-bone-line focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo2-dark"
+        className="mt-2 overflow-hidden rounded-xl border border-bone-line dark:border-[#35302A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo2-dark"
         aria-label={`View reference photo for ${item.label}`}
       >
         <img src={item.standardPhotoUrl} alt={`Reference for ${item.label}`} className="h-20 w-28 object-cover" loading="lazy" />
       </button>}
       <div className="mt-3">
         {done
-          ? <p className="flex items-start gap-1.5 text-xs font-semibold text-indigo2-dark"><CheckCircle2 className="h-4 w-4 shrink-0" /><span>Completed by {item.completedBy?.[selectedDate] || 'staff'}{item.completedAt?.[selectedDate] && ` · ${formatClock(item.completedAt[selectedDate])}`}</span></p>
-          : <p className="text-xs font-semibold text-coal-soft">Awaiting completion</p>}
-        {item.notes?.[selectedDate] && <p className="mt-2 whitespace-pre-wrap break-words text-sm text-coal-soft"><span className="font-semibold">Notes: </span>{item.notes[selectedDate]}</p>}
-        {photoUrl && <button type="button" onClick={() => setPhoto({ url: photoUrl, label: item.label })} className="mt-2 overflow-hidden rounded-xl border border-bone-line focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo2-dark" aria-label={`View completion photo for ${item.label}`}><img src={photoUrl} alt={`Completion of ${item.label}`} className="h-20 w-28 object-cover" loading="lazy" /></button>}
+          ? <p className="flex items-start gap-1.5 text-xs font-semibold text-indigo2-dark dark:text-[#9DB4FF]"><CheckCircle2 className="h-4 w-4 shrink-0" /><span>Completed by {item.completedBy?.[selectedDate] || 'staff'}{item.completedAt?.[selectedDate] && ` · ${formatClock(item.completedAt[selectedDate])}`}</span></p>
+          : <p className="text-xs font-semibold text-coal-soft dark:text-[#C9C0AE]">Awaiting completion</p>}
+        {item.notes?.[selectedDate] && <p className="mt-2 whitespace-pre-wrap break-words text-sm text-coal-soft dark:text-[#C9C0AE]"><span className="font-semibold">Notes: </span>{item.notes[selectedDate]}</p>}
+        {photoUrl && <button type="button" onClick={() => setPhoto({ url: photoUrl, label: item.label })} className="mt-2 overflow-hidden rounded-xl border border-bone-line dark:border-[#35302A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo2-dark" aria-label={`View completion photo for ${item.label}`}><img src={photoUrl} alt={`Completion of ${item.label}`} className="h-20 w-28 object-cover" loading="lazy" /></button>}
       </div>
     </>;
   };
@@ -446,61 +446,61 @@ export default function Checklists() {
       (split && kids.some((child) => sectionItems(list.items, child.id).some((item) => item.completedOn.includes(selectedDate))));
     const isChild = depth > 0;
 
-    return <div key={section.id} className={isChild ? 'rounded-xl border border-bone-line bg-bone p-4' : 'rounded-card border border-bone-line bg-white p-4'}>
+    return <div key={section.id} className={isChild ? 'rounded-xl border border-bone-line dark:border-[#35302A] bg-bone dark:bg-[#171512] p-4' : 'rounded-card border border-bone-line dark:border-[#35302A] bg-white dark:bg-[#211E1A] p-4'}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="break-words text-sm font-bold text-coal">{section.name}</h3>
-            {section.splitAtStaff !== null && <span className="inline-flex items-center gap-1 rounded-full bg-pastel-info px-2.5 py-1 text-xs font-semibold text-indigo2-dark"><GitBranch className="h-3 w-3" />Split at {section.splitAtStaff}+ staff</span>}
-            <span className="rounded-full bg-white px-2.5 py-1 text-xs font-bold text-coal-soft ring-1 ring-bone-line">{done}/{visibleTasks.length} complete</span>
+            <h3 className="break-words text-sm font-bold text-coal dark:text-[#F5F0E6]">{section.name}</h3>
+            {section.splitAtStaff !== null && <span className="inline-flex items-center gap-1 rounded-full bg-pastel-info dark:bg-[#232A44] px-2.5 py-1 text-xs font-semibold text-indigo2-dark dark:text-[#9DB4FF]"><GitBranch className="h-3 w-3" />Split at {section.splitAtStaff}+ staff</span>}
+            <span className="rounded-full bg-white dark:bg-[#211E1A] px-2.5 py-1 text-xs font-bold text-coal-soft dark:text-[#C9C0AE] ring-1 ring-bone-line dark:ring-[#35302A]">{done}/{visibleTasks.length} complete</span>
           </div>
-          <div className="mt-2 h-2 max-w-xs overflow-hidden rounded-full bg-bone-deep">
+          <div className="mt-2 h-2 max-w-xs overflow-hidden rounded-full bg-bone-deep dark:bg-[#26221D]">
             <div className={`h-full rounded-full ${percent === 100 && visibleTasks.length > 0 ? 'bg-indigo2-dark' : 'bg-indigo2-dark'}`} style={{ width: `${percent}%` }} />
           </div>
         </div>
         <div className="flex shrink-0">
-          <button disabled={busy} onClick={() => editSection(list, section)} aria-label={`Edit ${section.name}`} className="rounded-lg p-2 text-coal-soft hover:bg-pastel-info hover:text-indigo2-dark"><Pencil className="h-4 w-4" /></button>
-          <button disabled={busy} onClick={() => removeSection(list, section)} aria-label={`Delete ${section.name}`} className="rounded-lg p-2 text-coal-soft hover:bg-ember-soft hover:text-ember-deep"><Trash2 className="h-4 w-4" /></button>
+          <button disabled={busy} onClick={() => editSection(list, section)} aria-label={`Edit ${section.name}`} className="rounded-lg p-2 text-coal-soft dark:text-[#C9C0AE] hover:bg-pastel-info dark:hover:bg-[#232A44] hover:text-indigo2-dark dark:hover:text-[#9DB4FF]"><Pencil className="h-4 w-4" /></button>
+          <button disabled={busy} onClick={() => removeSection(list, section)} aria-label={`Delete ${section.name}`} className="rounded-lg p-2 text-coal-soft dark:text-[#C9C0AE] hover:bg-ember-soft dark:hover:bg-[#3A2A1E] hover:text-ember-deep dark:hover:text-[#FFB37E]"><Trash2 className="h-4 w-4" /></button>
         </div>
       </div>
 
       <div className="mt-3 flex flex-wrap items-end gap-3">
         <div className="min-w-0 flex-1 sm:max-w-xs">
-          <label className="block text-xs font-semibold text-coal-soft" htmlFor={`assign-section-${section.id}`}>Section assignee</label>
+          <label className="block text-xs font-semibold text-coal-soft dark:text-[#C9C0AE]" htmlFor={`assign-section-${section.id}`}>Section assignee</label>
           <select
             id={`assign-section-${section.id}`}
             value={assignment?.employeeId ?? ''}
             disabled={busy || split || sectionLocked}
             onChange={(event) => assignSection(list, section, event.target.value)}
-            className={`${field} disabled:bg-bone disabled:opacity-70`}
+            className={`${field} disabled:bg-bone dark:disabled:bg-[#171512] disabled:opacity-70`}
           >
             <option value="">{split ? 'Split across child sections' : 'Unassigned'}</option>
             {staff.map((employee) => <option key={employee.id} value={employee.id}>{employee.name}</option>)}
             {assignment && !eligible && assignedEmployee && <option value={assignedEmployee.id}>{assignedEmployee.name} (not eligible)</option>}
           </select>
-          {sectionLocked && <p className="mt-1 text-xs text-coal-soft">Completed tasks lock this section assignment.</p>}
-          {assignment && !eligible && <p className="mt-1 text-xs text-ember-deep">Previously assigned to {assignedEmployee?.name ?? 'unavailable staff'}; not eligible on this date.</p>}
+          {sectionLocked && <p className="mt-1 text-xs text-coal-soft dark:text-[#C9C0AE]">Completed tasks lock this section assignment.</p>}
+          {assignment && !eligible && <p className="mt-1 text-xs text-ember-deep dark:text-[#FFB37E]">Previously assigned to {assignedEmployee?.name ?? 'unavailable staff'}; not eligible on this date.</p>}
         </div>
         <button disabled={busy} onClick={() => editTask(list, section)} className={secondary}><Plus className="h-4 w-4" />Add Task</button>
       </div>
 
-      {split && <p className="mt-3 rounded-xl bg-pastel-info px-3 py-2 text-xs text-indigo2-dark">Split into {kids.map((child) => child.name).join(' / ')} for {staff.length} staff. Parent tasks are paused while split.</p>}
+      {split && <p className="mt-3 rounded-xl bg-pastel-info dark:bg-[#232A44] px-3 py-2 text-xs text-indigo2-dark dark:text-[#9DB4FF]">Split into {kids.map((child) => child.name).join(' / ')} for {staff.length} staff. Parent tasks are paused while split.</p>}
 
-      {!ownTasks.length && <p className="mt-3 text-sm text-coal-soft">No tasks in this section yet.</p>}
+      {!ownTasks.length && <p className="mt-3 text-sm text-coal-soft dark:text-[#C9C0AE]">No tasks in this section yet.</p>}
       <ul className="mt-3 space-y-3">
-        {ownTasks.map((item) => <li key={item.id} className={`rounded-xl border border-bone-line bg-white p-3 ${split ? 'opacity-60' : ''}`}>
+        {ownTasks.map((item) => <li key={item.id} className={`rounded-xl border border-bone-line dark:border-[#35302A] bg-white dark:bg-[#211E1A] p-3 ${split ? 'opacity-60' : ''}`}>
           <div className="flex items-start justify-between gap-2">
-            <h4 className="min-w-0 break-words text-sm font-bold text-coal">{item.label}</h4>
+            <h4 className="min-w-0 break-words text-sm font-bold text-coal dark:text-[#F5F0E6]">{item.label}</h4>
             <div className="flex shrink-0">
-              <button disabled={busy} onClick={() => editTask(list, section, item)} aria-label={`Edit ${item.label}`} className="rounded-lg p-2 text-coal-soft hover:bg-pastel-info hover:text-indigo2-dark"><Pencil className="h-4 w-4" /></button>
-              <button disabled={busy} onClick={() => removeTask(list, item)} aria-label={`Delete ${item.label}`} className="rounded-lg p-2 text-coal-soft hover:bg-ember-soft hover:text-ember-deep"><Trash2 className="h-4 w-4" /></button>
+              <button disabled={busy} onClick={() => editTask(list, section, item)} aria-label={`Edit ${item.label}`} className="rounded-lg p-2 text-coal-soft dark:text-[#C9C0AE] hover:bg-pastel-info dark:hover:bg-[#232A44] hover:text-indigo2-dark dark:hover:text-[#9DB4FF]"><Pencil className="h-4 w-4" /></button>
+              <button disabled={busy} onClick={() => removeTask(list, item)} aria-label={`Delete ${item.label}`} className="rounded-lg p-2 text-coal-soft dark:text-[#C9C0AE] hover:bg-ember-soft dark:hover:bg-[#3A2A1E] hover:text-ember-deep dark:hover:text-[#FFB37E]"><Trash2 className="h-4 w-4" /></button>
             </div>
           </div>
           {taskDetails(item)}
         </li>)}
       </ul>
 
-      {kids.length > 0 && <div className="mt-4 space-y-3 border-t border-bone-line pt-4">
+      {kids.length > 0 && <div className="mt-4 space-y-3 border-t border-bone-line dark:border-[#35302A] pt-4">
         {kids.map((child) => renderSection(list, child, staff, depth + 1))}
       </div>}
     </div>;
@@ -508,20 +508,20 @@ export default function Checklists() {
 
   return <div className="mx-auto max-w-3xl">
     <div className="flex flex-wrap items-start justify-between gap-4">
-      <div><h1 className="font-display text-2xl font-bold text-coal">Checklists</h1><p className="mt-0.5 text-sm text-coal-soft">Daily operational routines, section assignments, and completion proof.</p></div>
+      <div><h1 className="font-display text-2xl font-bold text-coal dark:text-[#F5F0E6]">Checklists</h1><p className="mt-0.5 text-sm text-coal-soft dark:text-[#C9C0AE]">Daily operational routines, section assignments, and completion proof.</p></div>
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex items-center rounded-full border border-bone-line bg-white shadow-soft">
-          <button disabled={busy} onClick={() => shiftDay(-1)} className="rounded-l-full p-2.5 text-coal-soft hover:bg-bone" aria-label="Previous day"><ChevronLeft className="h-4 w-4" /></button>
-          <label className="relative flex cursor-pointer items-center gap-2 px-2 py-2 text-sm font-semibold text-coal"><CalendarDays className="h-4 w-4 text-indigo2-dark" /><span>{selectedDate === todayKey() ? 'Today' : formatDateLong(selected)}</span><input type="date" disabled={busy} value={selectedDate} onChange={(event) => event.target.value && setSelectedDate(event.target.value)} className="absolute inset-0 cursor-pointer opacity-0" aria-label="Checklist date" /></label>
-          <button disabled={busy} onClick={() => shiftDay(1)} className="rounded-r-full p-2.5 text-coal-soft hover:bg-bone" aria-label="Next day"><ChevronRight className="h-4 w-4" /></button>
+        <div className="flex items-center rounded-full border border-bone-line dark:border-[#35302A] bg-white dark:bg-[#211E1A] shadow-soft">
+          <button disabled={busy} onClick={() => shiftDay(-1)} className="rounded-l-full p-2.5 text-coal-soft dark:text-[#C9C0AE] hover:bg-bone dark:hover:bg-[#171512]" aria-label="Previous day"><ChevronLeft className="h-4 w-4" /></button>
+          <label className="relative flex cursor-pointer items-center gap-2 px-2 py-2 text-sm font-semibold text-coal dark:text-[#F5F0E6]"><CalendarDays className="h-4 w-4 text-indigo2-dark dark:text-[#9DB4FF]" /><span>{selectedDate === todayKey() ? 'Today' : formatDateLong(selected)}</span><input type="date" disabled={busy} value={selectedDate} onChange={(event) => event.target.value && setSelectedDate(event.target.value)} className="absolute inset-0 cursor-pointer opacity-0" aria-label="Checklist date" /></label>
+          <button disabled={busy} onClick={() => shiftDay(1)} className="rounded-r-full p-2.5 text-coal-soft dark:text-[#C9C0AE] hover:bg-bone dark:hover:bg-[#171512]" aria-label="Next day"><ChevronRight className="h-4 w-4" /></button>
         </div>
         {selectedDate !== todayKey() && <button disabled={busy} onClick={() => setSelectedDate(todayKey())} className={secondary}>Today</button>}
       </div>
     </div>
-    {(failure || error) && <p role="alert" className="mt-4 rounded-xl bg-ember-soft px-4 py-3 text-sm text-ember-deep">{failure || error}</p>}
-    <p role="status" className="mt-3 text-sm text-coal-soft">{busy ? 'Saving changes…' : feedback}</p>
-    {loading && <p className="mt-4 text-sm text-coal-soft">Loading checklists…</p>}
-    {!loading && !data.checklists.length && <p className="mt-6 rounded-card border border-bone-line bg-white p-6 text-sm text-coal-soft">No checklist categories are available yet.</p>}
+    {(failure || error) && <p role="alert" className="mt-4 rounded-xl bg-ember-soft dark:bg-[#3A2A1E] px-4 py-3 text-sm text-ember-deep dark:text-[#FFB37E]">{failure || error}</p>}
+    <p role="status" className="mt-3 text-sm text-coal-soft dark:text-[#C9C0AE]">{busy ? 'Saving changes…' : feedback}</p>
+    {loading && <p className="mt-4 text-sm text-coal-soft dark:text-[#C9C0AE]">Loading checklists…</p>}
+    {!loading && !data.checklists.length && <p className="mt-6 rounded-card border border-bone-line dark:border-[#35302A] bg-white dark:bg-[#211E1A] p-6 text-sm text-coal-soft dark:text-[#C9C0AE]">No checklist categories are available yet.</p>}
     <div className="mt-4 space-y-4">
       {data.checklists.map((list) => {
         const staff = eligibleStaff(data, selectedDate, list.title);
@@ -534,17 +534,17 @@ export default function Checklists() {
         const hasAssignments = data.checklistAssignments.some((entry) => entry.assignedDate === selectedDate && list.sections.some((section) => section.id === entry.sectionId));
         const topSections = topLevelSections(list.sections);
         const canAssign = staff.length > 0 && active.length > 0 && !hasCompletions;
-        return <section key={list.id} className={`overflow-hidden rounded-card border bg-white shadow-soft ${isOpen ? 'border-indigo2' : 'border-bone-line'}`}>
+        return <section key={list.id} className={`overflow-hidden rounded-card border bg-white dark:bg-[#211E1A] shadow-soft ${isOpen ? 'border-indigo2' : 'border-bone-line dark:border-[#35302A]'}`}>
           <button onClick={() => setOpenId(isOpen ? null : list.id)} aria-expanded={isOpen} aria-controls={`list-${list.id}`} className="flex w-full items-center gap-4 p-5 text-left sm:px-6">
-            <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${list.title === 'Opening' ? 'bg-ember-soft text-ember-deep' : 'bg-pastel-info text-indigo2-dark'}`}>{list.title === 'Opening' ? <Sunrise className="h-5 w-5" /> : <Moon className="h-5 w-5" />}</span>
-            <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-3"><h2 className="font-display text-lg font-bold text-coal">{list.title}</h2><span className="rounded-full bg-bone px-3 py-0.5 text-xs font-bold text-coal-soft">{done}/{visible.length} complete</span></div><p className="mt-1 text-xs text-coal-soft">{staff.length} eligible staff · {active.length} active section{active.length === 1 ? '' : 's'}</p><div className="mt-2 h-2 max-w-xs overflow-hidden rounded-full bg-bone-deep"><div className={`h-full rounded-full ${percent === 100 && visible.length > 0 ? 'bg-indigo2-dark' : 'bg-indigo2-dark'}`} style={{ width: `${percent}%` }} /></div></div>
-            <ChevronDown className={`h-5 w-5 shrink-0 text-coal-soft transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+            <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${list.title === 'Opening' ? 'bg-ember-soft dark:bg-[#3A2A1E] text-ember-deep dark:text-[#FFB37E]' : 'bg-pastel-info dark:bg-[#232A44] text-indigo2-dark dark:text-[#9DB4FF]'}`}>{list.title === 'Opening' ? <Sunrise className="h-5 w-5" /> : <Moon className="h-5 w-5" />}</span>
+            <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-3"><h2 className="font-display text-lg font-bold text-coal dark:text-[#F5F0E6]">{list.title}</h2><span className="rounded-full bg-bone dark:bg-[#171512] px-3 py-0.5 text-xs font-bold text-coal-soft dark:text-[#C9C0AE]">{done}/{visible.length} complete</span></div><p className="mt-1 text-xs text-coal-soft dark:text-[#C9C0AE]">{staff.length} eligible staff · {active.length} active section{active.length === 1 ? '' : 's'}</p><div className="mt-2 h-2 max-w-xs overflow-hidden rounded-full bg-bone-deep dark:bg-[#26221D]"><div className={`h-full rounded-full ${percent === 100 && visible.length > 0 ? 'bg-indigo2-dark' : 'bg-indigo2-dark'}`} style={{ width: `${percent}%` }} /></div></div>
+            <ChevronDown className={`h-5 w-5 shrink-0 text-coal-soft dark:text-[#C9C0AE] transition-transform ${isOpen ? 'rotate-180' : ''}`} />
           </button>
-          {isOpen && <div id={`list-${list.id}`} className="border-t border-bone-line p-4 sm:p-6">
+          {isOpen && <div id={`list-${list.id}`} className="border-t border-bone-line dark:border-[#35302A] p-4 sm:p-6">
             <div className="mb-4 flex flex-wrap gap-2"><button disabled={busy || loading || !canAssign} onClick={() => autoAssign(list, hasAssignments)} className={secondary}><Shuffle className="h-4 w-4" />{hasAssignments ? 'Shuffle assignments' : 'Auto-Assign'}</button><button disabled={busy || loading} onClick={() => editSection(list)} className={primary}><Plus className="h-4 w-4" />Add Section</button></div>
-            {hasCompletions && <p className="mb-4 rounded-xl bg-pastel-info px-4 py-3 text-sm text-indigo2-dark">Auto-assignment and shuffling are locked once this category has completions for the selected date. Existing completion proof is retained.</p>}
-            {!staff.length && <p className="mb-4 rounded-xl bg-pastel-invite px-4 py-3 text-sm text-coal">No eligible staff on published shifts for this category and date. Publish matching shifts in Schedule to enable assignment.</p>}
-            {!topSections.length && <p className="mb-4 rounded-xl bg-bone px-4 py-3 text-sm text-coal-soft">No sections yet. Add your first section to start building this checklist.</p>}
+            {hasCompletions && <p className="mb-4 rounded-xl bg-pastel-info dark:bg-[#232A44] px-4 py-3 text-sm text-indigo2-dark dark:text-[#9DB4FF]">Auto-assignment and shuffling are locked once this category has completions for the selected date. Existing completion proof is retained.</p>}
+            {!staff.length && <p className="mb-4 rounded-xl bg-pastel-invite dark:bg-[#3A2A1E] px-4 py-3 text-sm text-coal dark:text-[#F5F0E6]">No eligible staff on published shifts for this category and date. Publish matching shifts in Schedule to enable assignment.</p>}
+            {!topSections.length && <p className="mb-4 rounded-xl bg-bone dark:bg-[#171512] px-4 py-3 text-sm text-coal-soft dark:text-[#C9C0AE]">No sections yet. Add your first section to start building this checklist.</p>}
             <div className="space-y-4">{topSections.map((section) => renderSection(list, section, staff, 0))}</div>
           </div>}
         </section>;
@@ -553,35 +553,35 @@ export default function Checklists() {
     {sectionDraft && <Modal title={sectionDraft.parentSectionId ? 'Edit child section' : sectionDraft.editing ? 'Edit section' : 'Add section'} busy={busy} onClose={() => setSectionDraft(null)}>
       <form onSubmit={saveSection}>
         <fieldset disabled={busy} className="space-y-5">
-          <label className="block text-sm font-semibold text-coal" htmlFor="section-name">Section name
+          <label className="block text-sm font-semibold text-coal dark:text-[#F5F0E6]" htmlFor="section-name">Section name
             <input id="section-name" required maxLength={120} value={sectionDraft.name} onChange={(event) => setSectionDraft({ ...sectionDraft, name: event.target.value })} className={field} placeholder="e.g. Section A" />
           </label>
-          {!sectionDraft.parentSectionId && <div className="rounded-card border border-indigo2-soft bg-pastel-info p-4">
-            <label className="flex items-center gap-3 text-sm font-semibold text-coal"><input type="checkbox" checked={sectionDraft.split} onChange={(event) => {
+          {!sectionDraft.parentSectionId && <div className="rounded-card border border-indigo2-soft dark:border-[#2A3358] bg-pastel-info dark:bg-[#232A44] p-4">
+            <label className="flex items-center gap-3 text-sm font-semibold text-coal dark:text-[#F5F0E6]"><input type="checkbox" checked={sectionDraft.split} onChange={(event) => {
               const checked = event.target.checked;
               const base = sectionDraft.name.trim() || 'Section A';
               const children = [...sectionDraft.children];
               while (checked && children.length < 2) children.push(blankChild(`${base}${children.length + 1}`));
               setSectionDraft({ ...sectionDraft, split: checked, children });
-            }} className="h-4 w-4 accent-indigo2-dark" />Split when staff ≥ N</label>
-            <p className="mt-2 text-xs text-coal-soft">Below the threshold, staff complete the parent section. At or above it, they complete the child sections instead.</p>
+            }} className="h-4 w-4 accent-indigo2-dark dark:accent-[#4570FF]" />Split when staff ≥ N</label>
+            <p className="mt-2 text-xs text-coal-soft dark:text-[#C9C0AE]">Below the threshold, staff complete the parent section. At or above it, they complete the child sections instead.</p>
             {sectionDraft.split && <>
-              <label className="mt-3 block text-sm font-semibold text-coal" htmlFor="split-threshold">Minimum eligible staff (N)<input id="split-threshold" type="number" min={2} step={1} placeholder="4" value={sectionDraft.threshold} onChange={(event) => setSectionDraft({ ...sectionDraft, threshold: event.target.value })} className={field} /></label>
+              <label className="mt-3 block text-sm font-semibold text-coal dark:text-[#F5F0E6]" htmlFor="split-threshold">Minimum eligible staff (N)<input id="split-threshold" type="number" min={2} step={1} placeholder="4" value={sectionDraft.threshold} onChange={(event) => setSectionDraft({ ...sectionDraft, threshold: event.target.value })} className={field} /></label>
               <div className="mt-4 space-y-3">
-                {sectionDraft.children.map((child, index) => <div key={child.id} className="rounded-xl border border-bone-line bg-white p-3">
-                  <label className="block text-sm font-semibold text-coal" htmlFor={`child-section-${child.id}`}>Child section {index + 1}
+                {sectionDraft.children.map((child, index) => <div key={child.id} className="rounded-xl border border-bone-line dark:border-[#35302A] bg-white dark:bg-[#211E1A] p-3">
+                  <label className="block text-sm font-semibold text-coal dark:text-[#F5F0E6]" htmlFor={`child-section-${child.id}`}>Child section {index + 1}
                     <input id={`child-section-${child.id}`} required maxLength={120} value={child.name} onChange={(event) => setSectionDraft({ ...sectionDraft, children: sectionDraft.children.map((entry) => entry.id === child.id ? { ...entry, name: event.target.value } : entry) })} className={field} placeholder={`e.g. Section A${index + 1}`} />
                   </label>
-                  <button type="button" disabled={sectionDraft.children.length <= 2} onClick={() => setSectionDraft({ ...sectionDraft, children: sectionDraft.children.filter((entry) => entry.id !== child.id) })} className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-ember-deep disabled:opacity-40"><Trash2 className="h-3.5 w-3.5" />Remove child section</button>
+                  <button type="button" disabled={sectionDraft.children.length <= 2} onClick={() => setSectionDraft({ ...sectionDraft, children: sectionDraft.children.filter((entry) => entry.id !== child.id) })} className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-ember-deep dark:text-[#FFB37E] disabled:opacity-40"><Trash2 className="h-3.5 w-3.5" />Remove child section</button>
                 </div>)}
                 <button type="button" className={secondary} onClick={() => setSectionDraft({ ...sectionDraft, children: [...sectionDraft.children, blankChild(`${sectionDraft.name.trim() || 'Section A'}${sectionDraft.children.length + 1}`)] })}><Plus className="h-4 w-4" />Add child section</button>
               </div>
             </>}
           </div>}
-          {sectionDraft.parentSectionId && <p className="rounded-xl bg-bone px-4 py-3 text-xs text-coal-soft">This is a child section. Edit the parent section to change split rules.</p>}
-          {sectionDraft.editing && <p className="text-xs text-coal-soft">Removing child sections or turning off splitting deletes the removed child sections, their tasks, assignments, and completion history.</p>}
+          {sectionDraft.parentSectionId && <p className="rounded-xl bg-bone dark:bg-[#171512] px-4 py-3 text-xs text-coal-soft dark:text-[#C9C0AE]">This is a child section. Edit the parent section to change split rules.</p>}
+          {sectionDraft.editing && <p className="text-xs text-coal-soft dark:text-[#C9C0AE]">Removing child sections or turning off splitting deletes the removed child sections, their tasks, assignments, and completion history.</p>}
         </fieldset>
-        {failure && <p role="alert" className="mt-4 rounded-xl bg-ember-soft p-3 text-sm text-ember-deep">{failure}</p>}
+        {failure && <p role="alert" className="mt-4 rounded-xl bg-ember-soft dark:bg-[#3A2A1E] p-3 text-sm text-ember-deep dark:text-[#FFB37E]">{failure}</p>}
         <div className="mt-6 flex justify-end gap-3"><button type="button" disabled={busy} onClick={() => setSectionDraft(null)} className={secondary}>Cancel</button><button type="submit" disabled={busy} className={primary}>{busy ? 'Saving…' : sectionDraft.editing ? 'Save section' : 'Add section'}</button></div>
       </form>
     </Modal>}
@@ -599,10 +599,10 @@ export default function Checklists() {
             onRemovePhoto={removeTaskStandardPhoto}
           />
         </fieldset>
-        {failure && <p role="alert" className="mt-4 rounded-xl bg-ember-soft p-3 text-sm text-ember-deep">{failure}</p>}
+        {failure && <p role="alert" className="mt-4 rounded-xl bg-ember-soft dark:bg-[#3A2A1E] p-3 text-sm text-ember-deep dark:text-[#FFB37E]">{failure}</p>}
         <div className="mt-6 flex justify-end gap-3"><button type="button" disabled={busy} onClick={() => setTaskDraft(null)} className={secondary}>Cancel</button><button type="submit" disabled={busy} className={primary}>{busy ? 'Saving…' : taskDraft.editing ? 'Save changes' : 'Add task'}</button></div>
       </form>
     </Modal>}
-    {photo && <Modal title={`Completion photo · ${photo.label}`} onClose={() => setPhoto(null)}><img src={photo.url} alt={`Completion proof for ${photo.label}`} className="max-h-[65dvh] w-full rounded-xl object-contain" /><p className="mt-3 text-sm text-coal-soft">{formatDateLong(selected)}</p></Modal>}
+    {photo && <Modal title={`Completion photo · ${photo.label}`} onClose={() => setPhoto(null)}><img src={photo.url} alt={`Completion proof for ${photo.label}`} className="max-h-[65dvh] w-full rounded-xl object-contain" /><p className="mt-3 text-sm text-coal-soft dark:text-[#C9C0AE]">{formatDateLong(selected)}</p></Modal>}
   </div>;
 }

@@ -7,6 +7,17 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#FAF6EF" />
+    <script>
+      // Theme init before first paint: saved choice wins, else follow system.
+      (function () {
+        try {
+          var saved = localStorage.getItem('shiftly-theme');
+          var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+          if (dark) document.documentElement.classList.add('dark');
+          document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+        } catch (e) { /* localStorage unavailable: stay light */ }
+      })();
+    </script>
     <title>Shiftly | Scheduling & Photo-Verified Checklists</title>
     <meta
       name="description"

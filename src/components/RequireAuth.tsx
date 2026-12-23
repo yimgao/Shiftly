@@ -12,9 +12,9 @@ export default function RequireAuth({ children }: { children: React.ReactNode })
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-ink-950 text-white">
-        <Loader2 className="h-6 w-6 animate-spin text-brand-400" />
-        <span className="ml-3 text-sm font-medium text-ink-300">Loading your store…</span>
+      <div className="flex min-h-screen items-center justify-center bg-bone dark:bg-[#171512] text-coal dark:text-[#F5F0E6]">
+        <Loader2 className="h-6 w-6 animate-spin text-indigo2-dark dark:text-[#9DB4FF]" />
+        <span className="ml-3 text-sm font-medium text-coal-soft dark:text-[#C9C0AE]">Loading your store…</span>
       </div>
     );
   }

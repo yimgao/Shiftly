@@ -156,10 +156,10 @@ export default function Login() {
   };
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-bone font-sans text-coal antialiased">
+    <div className="relative min-h-screen overflow-hidden bg-bone dark:bg-[#171512] font-sans text-coal dark:text-[#F5F0E6] antialiased">
       <div className="pointer-events-none absolute inset-0">
-        <div className="absolute -top-32 left-1/2 h-[30rem] w-[38rem] -translate-x-1/2 rounded-full bg-pastel-info blur-3xl" />
-        <div className="absolute -bottom-40 right-0 h-80 w-80 rounded-full bg-ember-soft blur-3xl" />
+        <div className="absolute -top-32 left-1/2 h-[30rem] w-[38rem] -translate-x-1/2 rounded-full bg-pastel-info dark:bg-[#232A44] blur-3xl" />
+        <div className="absolute -bottom-40 right-0 h-80 w-80 rounded-full bg-ember-soft dark:bg-[#3A2A1E] blur-3xl" />
         <div
           className="absolute inset-0 opacity-[0.12]"
           style={{
@@ -173,33 +173,33 @@ export default function Login() {
       <div className="relative mx-auto flex min-h-screen max-w-md flex-col px-4 py-8 sm:px-6">
         <Link
           to="/"
-          className="inline-flex w-fit items-center gap-2 min-h-[44px] text-sm font-semibold text-coal-soft transition hover:text-indigo2-dark"
+          className="inline-flex w-fit items-center gap-2 min-h-[44px] text-sm font-semibold text-coal-soft dark:text-[#C9C0AE] transition hover:text-indigo2-dark dark:hover:text-[#9DB4FF]"
         >
           <ArrowLeft className="h-4 w-4" />
           Back to site
         </Link>
 
         <div className="flex flex-1 flex-col justify-center py-10">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-pastel-info ring-1 ring-bone-line">
-            <CalendarClock className="h-6 w-6 text-indigo2-dark" />
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-pastel-info dark:bg-[#232A44] ring-1 ring-bone-line dark:ring-[#35302A]">
+            <CalendarClock className="h-6 w-6 text-indigo2-dark dark:text-[#9DB4FF]" />
           </div>
 
           <h1 className="mt-6 text-center font-display text-3xl font-bold tracking-tight">
             {mode === 'signin' ? 'Welcome back' : 'Create your store'}
           </h1>
-          <p className="mt-2 text-center text-sm text-coal-soft">
+          <p className="mt-2 text-center text-sm text-coal-soft dark:text-[#C9C0AE]">
             {mode === 'signin'
               ? 'Sign in to manage your team, schedule and checklists.'
               : 'Start scheduling your team in under a minute.'}
           </p>
 
-          <div className="mt-8 rounded-card border border-bone-line bg-white p-6 shadow-soft sm:p-7">
+          <div className="mt-8 rounded-card border border-bone-line dark:border-[#35302A] bg-white dark:bg-[#211E1A] p-6 shadow-soft sm:p-7">
             {!supabaseReady && (
               <div
                 role="alert"
-                className="mb-5 flex items-start gap-2.5 rounded-xl border border-bone-line bg-pastel-invite px-4 py-3 text-sm text-ember-deep"
+                className="mb-5 flex items-start gap-2.5 rounded-xl border border-bone-line dark:border-[#35302A] bg-pastel-invite dark:bg-[#3A2A1E] px-4 py-3 text-sm text-ember-deep dark:text-[#FFB37E]"
               >
-                <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0 text-ember-deep" />
+                <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0 text-ember-deep dark:text-[#FFB37E]" />
                 <span>
                   Email sign in and sign up are not configured on this deployment.
                   Add <code className="font-semibold">VITE_SUPABASE_URL</code> and{' '}
@@ -208,7 +208,7 @@ export default function Login() {
               </div>
             )}
 
-            <div className="grid grid-cols-2 gap-1 rounded-full bg-bone-deep p-1" role="tablist" aria-label="Authentication mode">
+            <div className="grid grid-cols-2 gap-1 rounded-full bg-bone-deep dark:bg-[#26221D] p-1" role="tablist" aria-label="Authentication mode">
               {(['signin', 'signup'] as Mode[]).map((m) => (
                 <button
                   key={m}
@@ -220,7 +220,7 @@ export default function Login() {
                   className={`min-h-[44px] rounded-full py-2 text-sm font-bold transition disabled:cursor-not-allowed disabled:opacity-60 ${
                     mode === m
                       ? 'bg-indigo2-dark text-white shadow-soft'
-                      : 'text-coal-soft hover:text-coal'
+                      : 'text-coal-soft dark:text-[#C9C0AE] hover:text-coal dark:hover:text-[#F5F0E6]'
                   }`}
                 >
                   {m === 'signin' ? 'Sign In' : 'Sign Up'}
@@ -228,10 +228,10 @@ export default function Login() {
               ))}
             </div>
 
-            {sessionError && <p role="alert" className="mt-4 rounded-xl bg-ember-soft px-4 py-3 text-sm font-medium text-ember-deep">{sessionError}</p>}
+            {sessionError && <p role="alert" className="mt-4 rounded-xl bg-ember-soft dark:bg-[#3A2A1E] px-4 py-3 text-sm font-medium text-ember-deep dark:text-[#FFB37E]">{sessionError}</p>}
             <form onSubmit={handleSubmit} className="mt-6 space-y-4">
               <div>
-                <label htmlFor="email" className="mb-1.5 block text-sm font-semibold text-coal">
+                <label htmlFor="email" className="mb-1.5 block text-sm font-semibold text-coal dark:text-[#F5F0E6]">
                   Email
                 </label>
                 <input
@@ -243,12 +243,12 @@ export default function Login() {
                   value={email}
                   onChange={(e) => { setEmail(e.target.value); setShowSignInAction(false); }}
                   placeholder="you@business.com"
-                  className="w-full rounded-xl border min-h-[44px] border-bone-line bg-white px-4 py-3 text-base text-coal placeholder-coal-faint outline-none transition focus:border-indigo2 focus:ring-2 focus:ring-indigo2/25"
+                  className="w-full rounded-xl border min-h-[44px] border-bone-line dark:border-[#35302A] bg-white dark:bg-[#211E1A] px-4 py-3 text-base text-coal dark:text-[#F5F0E6] placeholder-coal-faint dark:placeholder-[#9A917F] outline-none transition focus:border-indigo2 focus:ring-2 focus:ring-indigo2/25"
                 />
               </div>
 
               <div>
-                <label htmlFor="password" className="mb-1.5 block text-sm font-semibold text-coal">
+                <label htmlFor="password" className="mb-1.5 block text-sm font-semibold text-coal dark:text-[#F5F0E6]">
                   Password
                 </label>
                 <input
@@ -260,16 +260,16 @@ export default function Login() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full rounded-xl border min-h-[44px] border-bone-line bg-white px-4 py-3 text-base text-coal placeholder-coal-faint outline-none transition focus:border-indigo2 focus:ring-2 focus:ring-indigo2/25"
+                  className="w-full rounded-xl border min-h-[44px] border-bone-line dark:border-[#35302A] bg-white dark:bg-[#211E1A] px-4 py-3 text-base text-coal dark:text-[#F5F0E6] placeholder-coal-faint dark:placeholder-[#9A917F] outline-none transition focus:border-indigo2 focus:ring-2 focus:ring-indigo2/25"
                 />
                 {mode === 'signup' && (
-                  <p className="mt-1.5 text-xs text-coal-soft">At least 6 characters.</p>
+                  <p className="mt-1.5 text-xs text-coal-soft dark:text-[#C9C0AE]">At least 6 characters.</p>
                 )}
               </div>
 
               {mode === 'signup' && (
                 <div>
-                  <label htmlFor="confirm-password" className="mb-1.5 block text-sm font-semibold text-coal">
+                  <label htmlFor="confirm-password" className="mb-1.5 block text-sm font-semibold text-coal dark:text-[#F5F0E6]">
                     Confirm password
                   </label>
                   <input
@@ -281,18 +281,18 @@ export default function Login() {
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full rounded-xl border min-h-[44px] border-bone-line bg-white px-4 py-3 text-base text-coal placeholder-coal-faint outline-none transition focus:border-indigo2 focus:ring-2 focus:ring-indigo2/25"
+                    className="w-full rounded-xl border min-h-[44px] border-bone-line dark:border-[#35302A] bg-white dark:bg-[#211E1A] px-4 py-3 text-base text-coal dark:text-[#F5F0E6] placeholder-coal-faint dark:placeholder-[#9A917F] outline-none transition focus:border-indigo2 focus:ring-2 focus:ring-indigo2/25"
                   />
                 </div>
               )}
 
               {errorMsg && (
-                <p role="alert" aria-live="polite" className="rounded-xl bg-ember-soft px-4 py-3 text-sm font-medium text-ember-deep">
+                <p role="alert" aria-live="polite" className="rounded-xl bg-ember-soft dark:bg-[#3A2A1E] px-4 py-3 text-sm font-medium text-ember-deep dark:text-[#FFB37E]">
                   {errorMsg}
                 </p>
               )}
               {notice && (
-                <div role="status" aria-live="polite" className="rounded-xl bg-pastel-info px-4 py-3 text-sm font-medium text-coal">
+                <div role="status" aria-live="polite" className="rounded-xl bg-pastel-info dark:bg-[#232A44] px-4 py-3 text-sm font-medium text-coal dark:text-[#F5F0E6]">
                   <p>{notice}</p>
                   {showSignInAction && (
                     <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -306,7 +306,7 @@ export default function Login() {
                       </button>
                       <Link
                         to={'/forgot-password' + search}
-                        className="text-sm font-semibold text-indigo2-dark underline underline-offset-4"
+                        className="text-sm font-semibold text-indigo2-dark dark:text-[#9DB4FF] underline underline-offset-4"
                       >
                         Forgot password?
                       </Link>
@@ -337,25 +337,25 @@ export default function Login() {
                 )}
               </button>
 
-              <p className="text-center text-xs text-coal-soft">
+              <p className="text-center text-xs text-coal-soft dark:text-[#C9C0AE]">
                 {mode === 'signin' ? (
                   <>
                     New to Shiftly?{' '}
-                    <button type="button" disabled={submitting} onClick={() => switchMode('signup')} className="font-semibold text-indigo2-dark underline-offset-4 hover:underline">
+                    <button type="button" disabled={submitting} onClick={() => switchMode('signup')} className="font-semibold text-indigo2-dark dark:text-[#9DB4FF] underline-offset-4 hover:underline">
                       Create an account
                     </button>
                   </>
                 ) : (
                   <>
                     Already have an account?{' '}
-                    <button type="button" disabled={submitting} onClick={() => switchMode('signin')} className="font-semibold text-indigo2-dark underline-offset-4 hover:underline">
+                    <button type="button" disabled={submitting} onClick={() => switchMode('signin')} className="font-semibold text-indigo2-dark dark:text-[#9DB4FF] underline-offset-4 hover:underline">
                       Sign in
                     </button>
                   </>
                 )}
               </p>
             </form>
-            <div className="mt-4 flex flex-wrap justify-center gap-4 text-sm font-semibold text-indigo2-dark">
+            <div className="mt-4 flex flex-wrap justify-center gap-4 text-sm font-semibold text-indigo2-dark dark:text-[#9DB4FF]">
               <Link className="inline-flex min-h-[44px] items-center" to={'/forgot-password' + search}>Forgot password?</Link>
               <Link className="inline-flex min-h-[44px] items-center" to={'/resend-confirmation' + search}>Resend confirmation</Link>
             </div>

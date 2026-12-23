@@ -247,37 +247,37 @@ export default function Schedule() {
 
   const canCopy = data.shifts.some((s) => s.week === weekKey(sundayOf(new Date(sunday.getTime() - 7 * 86400000))));
 
-  if (dataLoading || dataError) return <section className="rounded-card border border-bone-line bg-white p-6 shadow-soft"><p role={dataError ? 'alert' : 'status'} className="text-sm text-coal">{dataError || 'Loading store data…'}</p>{dataError && <button onClick={() => window.location.reload()} className="mt-4 rounded-xl bg-indigo2-dark px-4 py-2 text-sm font-semibold text-white">Reload store data</button>}</section>;
+  if (dataLoading || dataError) return <section className="rounded-card border border-bone-line dark:border-[#35302A] bg-white dark:bg-[#211E1A] p-6 shadow-soft"><p role={dataError ? 'alert' : 'status'} className="text-sm text-coal dark:text-[#F5F0E6]">{dataError || 'Loading store data…'}</p>{dataError && <button onClick={() => window.location.reload()} className="mt-4 rounded-xl bg-indigo2-dark px-4 py-2 text-sm font-semibold text-white">Reload store data</button>}</section>;
 
   return (
     <div className="mx-auto w-full max-w-6xl min-w-0">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-bold text-coal">Schedule</h1>
-          <p className="mt-0.5 text-sm text-coal-soft">
+          <h1 className="font-display text-2xl font-bold text-coal dark:text-[#F5F0E6]">Schedule</h1>
+          <p className="mt-0.5 text-sm text-coal-soft dark:text-[#C9C0AE]">
             {formatDateShort(sunday)} – {formatDateShort(new Date(sunday.getTime() + 6 * 86400000))},{' '}
             {sunday.getFullYear()}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center rounded-full border border-bone-line bg-white shadow-soft">
+          <div className="flex items-center rounded-full border border-bone-line dark:border-[#35302A] bg-white dark:bg-[#211E1A] shadow-soft">
             <button
               onClick={() => setWeekOffset((w) => w - 1)}
-              className="rounded-l-full p-2.5 text-coal-soft transition hover:bg-bone"
+              className="rounded-l-full p-2.5 text-coal-soft dark:text-[#C9C0AE] transition hover:bg-bone dark:hover:bg-[#171512]"
               aria-label="Previous week"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
             <button
               onClick={() => setWeekOffset(0)}
-              className="px-3 text-xs font-semibold text-coal-soft hover:text-indigo2-dark"
+              className="px-3 text-xs font-semibold text-coal-soft dark:text-[#C9C0AE] hover:text-indigo2-dark dark:hover:text-[#9DB4FF]"
             >
               Week {weekNumber(sunday)}
-              {weekOffset === 0 && <span className="ml-1.5 text-[10px] font-normal text-coal-soft">Current</span>}
+              {weekOffset === 0 && <span className="ml-1.5 text-[10px] font-normal text-coal-soft dark:text-[#C9C0AE]">Current</span>}
             </button>
             <button
               onClick={() => setWeekOffset((w) => w + 1)}
-              className="rounded-r-full p-2.5 text-coal-soft transition hover:bg-bone"
+              className="rounded-r-full p-2.5 text-coal-soft dark:text-[#C9C0AE] transition hover:bg-bone dark:hover:bg-[#171512]"
               aria-label="Next week"
             >
               <ChevronRight className="h-4 w-4" />
@@ -289,8 +289,8 @@ export default function Schedule() {
             title={canCopy ? 'Copy last week’s shifts onto this week' : 'No shifts to copy from last week'}
             className={`flex min-h-[44px] items-center gap-2 rounded-full border px-4 py-2.5 text-sm font-bold transition active:scale-95 ${
               canCopy
-                ? 'border-bone-line bg-white text-coal hover:border-indigo2 hover:bg-pastel-info hover:text-indigo2-dark'
-                : 'cursor-not-allowed border-bone-line bg-bone text-coal-faint'
+                ? 'border-bone-line dark:border-[#35302A] bg-white dark:bg-[#211E1A] text-coal dark:text-[#F5F0E6] hover:border-indigo2 hover:bg-pastel-info dark:hover:bg-[#232A44] hover:text-indigo2-dark dark:hover:text-[#9DB4FF]'
+                : 'cursor-not-allowed border-bone-line dark:border-[#35302A] bg-bone dark:bg-[#171512] text-coal-faint dark:text-[#9A917F]'
             }`}
           >
             <Copy className="h-4 w-4" />
@@ -301,7 +301,7 @@ export default function Schedule() {
             disabled={isPublished}
             className={`flex min-h-[44px] items-center gap-2 rounded-full px-5 py-2.5 text-sm font-bold transition active:scale-95 ${
               isPublished
-                ? 'cursor-default bg-pastel-info text-indigo2-dark'
+                ? 'cursor-default bg-pastel-info dark:bg-[#232A44] text-indigo2-dark dark:text-[#9DB4FF]'
                 : 'bg-indigo2-dark text-white hover:bg-indigo2-dark/90'
             }`}
           >
@@ -312,12 +312,12 @@ export default function Schedule() {
       </div>
 
       {!isPublished && (
-        <p className="mt-3 inline-flex rounded-full bg-ember-soft px-4 py-1.5 text-xs font-semibold text-ember-deep">
+        <p className="mt-3 inline-flex rounded-full bg-ember-soft dark:bg-[#3A2A1E] px-4 py-1.5 text-xs font-semibold text-ember-deep dark:text-[#FFB37E]">
           Draft — this week hasn't been published yet · {totalHours.toFixed(1)} scheduled hours
         </p>
       )}
       {isPublished && (
-        <p className="mt-3 inline-flex rounded-full bg-pastel-info px-4 py-1.5 text-xs font-semibold text-indigo2-dark">
+        <p className="mt-3 inline-flex rounded-full bg-pastel-info dark:bg-[#232A44] px-4 py-1.5 text-xs font-semibold text-indigo2-dark dark:text-[#9DB4FF]">
           Published · {totalHours.toFixed(1)} scheduled hours
         </p>
       )}
@@ -345,7 +345,7 @@ export default function Schedule() {
                 className={`flex min-w-[3.25rem] flex-1 snap-start flex-col items-center rounded-card border px-2 py-2.5 transition ${
                   active
                     ? 'border-indigo2-dark bg-indigo2-dark text-white shadow-soft'
-                    : 'border-bone-line bg-white text-coal-soft hover:border-indigo2'
+                    : 'border-bone-line dark:border-[#35302A] bg-white dark:bg-[#211E1A] text-coal-soft dark:text-[#C9C0AE] hover:border-indigo2'
                 }`}
               >
                 <span className="text-[10px] font-bold uppercase tracking-wider">
@@ -353,7 +353,7 @@ export default function Schedule() {
                 </span>
                 <span
                   className={`text-base font-bold leading-tight ${
-                    active ? 'text-white' : 'text-coal'
+                    active ? 'text-white' : 'text-coal dark:text-[#F5F0E6]'
                   }`}
                 >
                   {date.getDate()}
@@ -366,8 +366,8 @@ export default function Schedule() {
                     active
                       ? 'text-indigo2-soft'
                       : count > 0
-                        ? 'text-indigo2-dark'
-                        : 'text-coal-faint'
+                        ? 'text-indigo2-dark dark:text-[#9DB4FF]'
+                        : 'text-coal-faint dark:text-[#9A917F]'
                   }`}
                 >
                   {count > 0 ? `${count} shift${count > 1 ? 's' : ''}` : 'Off'}
@@ -379,18 +379,18 @@ export default function Schedule() {
 
         <div className="mt-4 space-y-3">
           {visibleEmployees.length === 0 ? (
-            <div className="rounded-card border border-bone-line bg-white px-6 py-12 text-center shadow-soft">
-              <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-card bg-bone">
+            <div className="rounded-card border border-bone-line dark:border-[#35302A] bg-white dark:bg-[#211E1A] px-6 py-12 text-center shadow-soft">
+              <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-card bg-bone dark:bg-[#171512]">
                 {isEmpty ? (
-                  <Users className="h-7 w-7 text-indigo2-dark" />
+                  <Users className="h-7 w-7 text-indigo2-dark dark:text-[#9DB4FF]" />
                 ) : (
-                  <SearchX className="h-7 w-7 text-coal-soft" />
+                  <SearchX className="h-7 w-7 text-coal-soft dark:text-[#C9C0AE]" />
                 )}
               </span>
-              <p className="mt-4 font-display font-bold text-coal">
+              <p className="mt-4 font-display font-bold text-coal dark:text-[#F5F0E6]">
                 {isEmpty ? 'No team members yet' : 'No matches found'}
               </p>
-              <p className="mt-1 text-sm text-coal-soft">
+              <p className="mt-1 text-sm text-coal-soft dark:text-[#C9C0AE]">
                 {isEmpty
                   ? 'Add your first employee to start scheduling.'
                   : `No team member matches “${query.trim()}”. Try a different name or role.`}
@@ -405,7 +405,7 @@ export default function Schedule() {
               return (
                 <div
                   key={emp.id}
-                  className="flex flex-wrap items-center gap-3 rounded-card border border-bone-line bg-white p-3 shadow-soft"
+                  className="flex flex-wrap items-center gap-3 rounded-card border border-bone-line dark:border-[#35302A] bg-white dark:bg-[#211E1A] p-3 shadow-soft"
                 >
                   <span
                     className={`flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full text-xs font-bold ${avatarColorClass(emp.color)}`}
@@ -416,13 +416,13 @@ export default function Schedule() {
                       .join('')}
                   </span>
                   <div className="min-w-0 flex-1 basis-24">
-                    <p className="truncate text-sm font-semibold text-coal">
+                    <p className="truncate text-sm font-semibold text-coal dark:text-[#F5F0E6]">
                       {emp.name}
                     </p>
-                    <p className="truncate text-xs text-coal-soft">
+                    <p className="truncate text-xs text-coal-soft dark:text-[#C9C0AE]">
                       {emp.role}
                       {weeklyHours > 0 && (
-                        <span className="font-semibold text-coal-soft">
+                        <span className="font-semibold text-coal-soft dark:text-[#C9C0AE]">
                           {' '}
                           • {formatWeeklyHours(weeklyHours)}
                         </span>
@@ -437,21 +437,21 @@ export default function Schedule() {
                           onClick={() => openCell(emp.id, mobileDay)}
                           className={`rounded-xl border px-3 py-2 text-left transition ${
                             shift.off
-                              ? 'border-bone-line bg-bone hover:border-indigo2'
-                              : 'border-indigo2-soft bg-pastel-info hover:border-indigo2'
+                              ? 'border-bone-line dark:border-[#35302A] bg-bone dark:bg-[#171512] hover:border-indigo2'
+                              : 'border-indigo2-soft dark:border-[#2A3358] bg-pastel-info dark:bg-[#232A44] hover:border-indigo2'
                           }`}
                         >
                           {shift.off ? (
                             <>
-                              <span className="block text-xs font-bold text-coal-soft">Off</span>
-                              <span className="block text-[11px] text-coal-soft">{shift.role}</span>
+                              <span className="block text-xs font-bold text-coal-soft dark:text-[#C9C0AE]">Off</span>
+                              <span className="block text-[11px] text-coal-soft dark:text-[#C9C0AE]">{shift.role}</span>
                             </>
                           ) : (
                             <>
-                              <span className="block text-xs font-bold text-coal">
+                              <span className="block text-xs font-bold text-coal dark:text-[#F5F0E6]">
                                 {fmtTime(shift.start)} – {fmtTime(shift.end)}
                               </span>
-                              <span className="block text-[11px] text-coal-soft">
+                              <span className="block text-[11px] text-coal-soft dark:text-[#C9C0AE]">
                                 {shift.role} · {shiftHours(shift)}
                               </span>
                             </>
@@ -463,7 +463,7 @@ export default function Schedule() {
                     <button
                       onClick={() => openCell(emp.id, mobileDay)}
                       aria-label={`Add shift for ${emp.name} on ${DAYS[mobileDay]}`}
-                      className="h-10 w-24 flex-shrink-0 rounded-xl border border-dashed border-bone-line text-xs font-semibold text-coal-soft transition hover:border-ember hover:text-ember-deep"
+                      className="h-10 w-24 flex-shrink-0 rounded-xl border border-dashed border-bone-line dark:border-[#35302A] text-xs font-semibold text-coal-soft dark:text-[#C9C0AE] transition hover:border-ember hover:text-ember-deep dark:hover:text-[#FFB37E]"
                     >
                       Off
                     </button>
@@ -475,7 +475,7 @@ export default function Schedule() {
         </div>
       </div>
 
-      <div className="mt-6 hidden w-full min-w-0 overflow-x-auto rounded-card border border-bone-line bg-white shadow-soft md:block">
+      <div className="mt-6 hidden w-full min-w-0 overflow-x-auto rounded-card border border-bone-line dark:border-[#35302A] bg-white dark:bg-[#211E1A] shadow-soft md:block">
         <table className="w-full min-w-[1102px] table-fixed border-collapse">
           <colgroup>
             <col className="w-48" />
@@ -484,16 +484,16 @@ export default function Schedule() {
             ))}
           </colgroup>
           <thead>
-            <tr className="border-b border-bone-line">
-              <th className="px-4 py-3 text-left text-xs font-bold uppercase tracking-wider text-coal-soft">
+            <tr className="border-b border-bone-line dark:border-[#35302A]">
+              <th className="px-4 py-3 text-left text-xs font-bold uppercase tracking-wider text-coal-soft dark:text-[#C9C0AE]">
                 Employee
               </th>
               {DAYS.map((d, i) => (
                 <th key={d} className="px-2 py-3 text-center">
-                  <span className="block text-xs font-bold uppercase tracking-wider text-coal-soft">
+                  <span className="block text-xs font-bold uppercase tracking-wider text-coal-soft dark:text-[#C9C0AE]">
                     {d}
                   </span>
-                  <span className="block text-xs text-coal-soft">
+                  <span className="block text-xs text-coal-soft dark:text-[#C9C0AE]">
                     {weekDates[i].getDate()}
                   </span>
                   {weekOffset === 0 && i === new Date().getDay() && (
@@ -507,17 +507,17 @@ export default function Schedule() {
             {visibleEmployees.length === 0 ? (
               <tr>
                 <td colSpan={DAYS.length + 1} className="px-6 py-16 text-center">
-                  <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-card bg-bone">
+                  <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-card bg-bone dark:bg-[#171512]">
                     {isEmpty ? (
-                      <Users className="h-7 w-7 text-indigo2-dark" />
+                      <Users className="h-7 w-7 text-indigo2-dark dark:text-[#9DB4FF]" />
                     ) : (
-                      <SearchX className="h-7 w-7 text-coal-soft" />
+                      <SearchX className="h-7 w-7 text-coal-soft dark:text-[#C9C0AE]" />
                     )}
                   </span>
-                  <p className="mt-4 font-display font-bold text-coal">
+                  <p className="mt-4 font-display font-bold text-coal dark:text-[#F5F0E6]">
                     {isEmpty ? 'No team members yet' : 'No matches found'}
                   </p>
-                  <p className="mt-1 text-sm text-coal-soft">
+                  <p className="mt-1 text-sm text-coal-soft dark:text-[#C9C0AE]">
                     {isEmpty
                       ? 'Add your first employee to start scheduling.'
                       : `No team member matches “${query.trim()}”. Try a different name or role.`}
@@ -528,7 +528,7 @@ export default function Schedule() {
               visibleEmployees.map((emp) => {
                 const weeklyHours = hoursByEmployee.get(emp.id) ?? 0;
                 return (
-                  <tr key={emp.id} className="border-b border-bone-line last:border-0">
+                  <tr key={emp.id} className="border-b border-bone-line dark:border-[#35302A] last:border-0">
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2.5">
                         <span
@@ -540,14 +540,14 @@ export default function Schedule() {
                             .join('')}
                         </span>
                         <div className="min-w-0">
-                          <p className="truncate text-sm font-semibold text-coal">{emp.name}</p>
-                          <p className="truncate text-xs text-coal-soft">
+                          <p className="truncate text-sm font-semibold text-coal dark:text-[#F5F0E6]">{emp.name}</p>
+                          <p className="truncate text-xs text-coal-soft dark:text-[#C9C0AE]">
                             {emp.role}
                             {weeklyHours > 0 && (
-                              <span className="text-coal-faint"> • </span>
+                              <span className="text-coal-faint dark:text-[#9A917F]"> • </span>
                             )}
                             {weeklyHours > 0 && (
-                              <span className="font-semibold text-coal-soft">
+                              <span className="font-semibold text-coal-soft dark:text-[#C9C0AE]">
                                 {formatWeeklyHours(weeklyHours)}
                               </span>
                             )}
@@ -569,23 +569,23 @@ export default function Schedule() {
                                   onClick={() => openCell(emp.id, day)}
                                   className={`w-full rounded-xl border px-2 py-2 text-left text-xs transition ${
                                     s.off
-                                      ? 'border-bone-line bg-bone text-coal-soft hover:border-indigo2 hover:bg-pastel-info'
-                                      : 'border-indigo2-soft bg-pastel-info hover:border-indigo2'
+                                      ? 'border-bone-line dark:border-[#35302A] bg-bone dark:bg-[#171512] text-coal-soft dark:text-[#C9C0AE] hover:border-indigo2 hover:bg-pastel-info dark:hover:bg-[#232A44]'
+                                      : 'border-indigo2-soft dark:border-[#2A3358] bg-pastel-info dark:bg-[#232A44] hover:border-indigo2'
                                   }`}
                                 >
                                   {s.off ? (
                                     <>
-                                      <span className="block font-bold text-coal-soft">Off</span>
-                                      <span className="block text-[11px] text-coal-soft">
+                                      <span className="block font-bold text-coal-soft dark:text-[#C9C0AE]">Off</span>
+                                      <span className="block text-[11px] text-coal-soft dark:text-[#C9C0AE]">
                                         {s.role}
                                       </span>
                                     </>
                                   ) : (
                                     <>
-                                      <span className="block font-bold text-coal">
+                                      <span className="block font-bold text-coal dark:text-[#F5F0E6]">
                                         {fmtTime(s.start)} – {fmtTime(s.end)}
                                       </span>
-                                      <span className="block text-[11px] text-coal-soft">
+                                      <span className="block text-[11px] text-coal-soft dark:text-[#C9C0AE]">
                                         {s.role} · {shiftHours(s)}
                                       </span>
                                     </>
@@ -597,7 +597,7 @@ export default function Schedule() {
                             <button
                               onClick={() => openCell(emp.id, day)}
                               aria-label={`Add shift for ${emp.name} on ${DAYS[day]}`}
-                              className="h-16 w-full rounded-xl border border-dashed border-bone-line text-xs font-semibold text-coal-soft transition hover:border-ember hover:bg-pastel-invite hover:text-ember-deep"
+                              className="h-16 w-full rounded-xl border border-dashed border-bone-line dark:border-[#35302A] text-xs font-semibold text-coal-soft dark:text-[#C9C0AE] transition hover:border-ember hover:bg-pastel-invite dark:hover:bg-[#3A2A1E] hover:text-ember-deep dark:hover:text-[#FFB37E]"
                             >
                               Off
                             </button>
@@ -619,16 +619,16 @@ export default function Schedule() {
           onClick={() => setDraft(null)}
         >
           <div
-            className="w-full max-w-md rounded-plate bg-white p-7 shadow-2xl"
+            className="w-full max-w-md rounded-plate bg-white dark:bg-[#211E1A] p-7 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
-              <h3 className="font-display text-lg font-bold text-coal">
+              <h3 className="font-display text-lg font-bold text-coal dark:text-[#F5F0E6]">
                 {draft.shiftId ? 'Edit shift' : 'Add shift'}
               </h3>
               <button
                 onClick={() => setDraft(null)}
-                className="rounded-full p-1.5 text-coal-soft transition hover:bg-bone"
+                className="rounded-full p-1.5 text-coal-soft dark:text-[#C9C0AE] transition hover:bg-bone dark:hover:bg-[#171512]"
                 aria-label="Close"
               >
                 <X className="h-5 w-5" />
@@ -637,7 +637,7 @@ export default function Schedule() {
 
             <div className="mt-5 space-y-4">
               <div>
-                <label className="mb-1.5 block text-sm font-semibold text-coal">Employee</label>
+                <label className="mb-1.5 block text-sm font-semibold text-coal dark:text-[#F5F0E6]">Employee</label>
                 <select
                   value={draft.employeeId}
                   onChange={(e) => {
@@ -646,7 +646,7 @@ export default function Schedule() {
                       p ? { ...p, employeeId: e.target.value, role: emp?.role ?? p.role } : p
                     );
                   }}
-                  className="w-full rounded-xl border border-bone-line px-3.5 py-2.5 text-sm outline-none transition focus:border-indigo2-dark focus:ring-2 focus:ring-indigo2/30"
+                  className="w-full rounded-xl border border-bone-line dark:border-[#35302A] bg-white dark:bg-[#211E1A] px-3.5 py-2.5 text-sm text-coal dark:text-[#F5F0E6] outline-none transition focus:border-indigo2-dark focus:ring-2 focus:ring-indigo2/30"
                 >
                   {data.employees.map((e) => (
                     <option key={e.id} value={e.id}>
@@ -657,13 +657,13 @@ export default function Schedule() {
               </div>
 
               <div>
-                <label className="mb-1.5 block text-sm font-semibold text-coal">Day</label>
+                <label className="mb-1.5 block text-sm font-semibold text-coal dark:text-[#F5F0E6]">Day</label>
                 <select
                   value={draft.day}
                   onChange={(e) =>
                     setDraft((p) => (p ? { ...p, day: Number(e.target.value) } : p))
                   }
-                  className="w-full rounded-xl border border-bone-line px-3.5 py-2.5 text-sm outline-none transition focus:border-indigo2-dark focus:ring-2 focus:ring-indigo2/30"
+                  className="w-full rounded-xl border border-bone-line dark:border-[#35302A] bg-white dark:bg-[#211E1A] px-3.5 py-2.5 text-sm text-coal dark:text-[#F5F0E6] outline-none transition focus:border-indigo2-dark focus:ring-2 focus:ring-indigo2/30"
                 >
                   {DAYS.map((d, i) => (
                     <option key={d} value={i}>
@@ -690,15 +690,15 @@ export default function Schedule() {
                 aria-pressed={draft.off}
                 className={`flex w-full items-center justify-between rounded-xl border px-3.5 py-3 text-left transition ${
                   draft.off
-                    ? 'border-indigo2-dark bg-pastel-info ring-2 ring-indigo2/30'
-                    : 'border-bone-line hover:border-indigo2 hover:bg-pastel-info'
+                    ? 'border-indigo2-dark bg-pastel-info dark:bg-[#232A44] ring-2 ring-indigo2/30'
+                    : 'border-bone-line dark:border-[#35302A] hover:border-indigo2 hover:bg-pastel-info dark:hover:bg-[#232A44]'
                 }`}
               >
                 <span>
-                  <span className="block text-sm font-semibold text-coal">
+                  <span className="block text-sm font-semibold text-coal dark:text-[#F5F0E6]">
                     {draft.off ? 'Day off' : 'Working'}
                   </span>
-                  <span className="block text-xs text-coal-soft">
+                  <span className="block text-xs text-coal-soft dark:text-[#C9C0AE]">
                     {draft.off
                       ? 'No hours scheduled for this day.'
                       : 'This day is scheduled with hours.'}
@@ -706,11 +706,11 @@ export default function Schedule() {
                 </span>
                 <span
                   className={`relative h-6 w-11 flex-shrink-0 rounded-full transition ${
-                    draft.off ? 'bg-indigo2-dark' : 'bg-coal-faint'
+                    draft.off ? 'bg-indigo2-dark' : 'bg-coal-faint dark:bg-[#9A917F]'
                   }`}
                 >
                   <span
-                    className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition ${
+                    className={`absolute top-0.5 h-5 w-5 rounded-full bg-white dark:bg-[#211E1A] shadow transition ${
                       draft.off ? 'left-[22px]' : 'left-0.5'
                     }`}
                   />
@@ -721,7 +721,7 @@ export default function Schedule() {
                 className={`grid grid-cols-2 gap-4 ${draft.off ? 'pointer-events-none opacity-40' : ''}`}
               >
                 <div>
-                  <label className="mb-1.5 block text-sm font-semibold text-coal">
+                  <label className="mb-1.5 block text-sm font-semibold text-coal dark:text-[#F5F0E6]">
                     Start time
                   </label>
                   <input
@@ -731,11 +731,11 @@ export default function Schedule() {
                     onChange={(e) =>
                       setDraft((p) => (p ? { ...p, start: e.target.value } : p))
                     }
-                    className="w-full rounded-xl border border-bone-line px-3.5 py-2.5 text-sm outline-none transition focus:border-indigo2-dark focus:ring-2 focus:ring-indigo2/30"
+                    className="w-full rounded-xl border border-bone-line dark:border-[#35302A] bg-white dark:bg-[#211E1A] px-3.5 py-2.5 text-sm text-coal dark:text-[#F5F0E6] outline-none transition focus:border-indigo2-dark focus:ring-2 focus:ring-indigo2/30"
                   />
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-sm font-semibold text-coal">End time</label>
+                  <label className="mb-1.5 block text-sm font-semibold text-coal dark:text-[#F5F0E6]">End time</label>
                   <input
                     type="time"
                     value={draft.end}
@@ -743,18 +743,18 @@ export default function Schedule() {
                     onChange={(e) =>
                       setDraft((p) => (p ? { ...p, end: e.target.value } : p))
                     }
-                    className="w-full rounded-xl border border-bone-line px-3.5 py-2.5 text-sm outline-none transition focus:border-indigo2-dark focus:ring-2 focus:ring-indigo2/30"
+                    className="w-full rounded-xl border border-bone-line dark:border-[#35302A] bg-white dark:bg-[#211E1A] px-3.5 py-2.5 text-sm text-coal dark:text-[#F5F0E6] outline-none transition focus:border-indigo2-dark focus:ring-2 focus:ring-indigo2/30"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="mb-1.5 block text-sm font-semibold text-coal">Role</label>
+                <label className="mb-1.5 block text-sm font-semibold text-coal dark:text-[#F5F0E6]">Role</label>
                 <input
                   type="text"
                   value={draft.role}
                   onChange={(e) => setDraft((p) => (p ? { ...p, role: e.target.value } : p))}
-                  className="w-full rounded-xl border border-bone-line px-3.5 py-2.5 text-sm outline-none transition focus:border-indigo2-dark focus:ring-2 focus:ring-indigo2/30"
+                  className="w-full rounded-xl border border-bone-line dark:border-[#35302A] bg-white dark:bg-[#211E1A] px-3.5 py-2.5 text-sm text-coal dark:text-[#F5F0E6] outline-none transition focus:border-indigo2-dark focus:ring-2 focus:ring-indigo2/30"
                 />
               </div>
             </div>
@@ -763,7 +763,7 @@ export default function Schedule() {
               {draft.shiftId && (
                 <button
                   onClick={deleteDraft}
-                  className="flex items-center gap-1.5 rounded-full border min-h-[44px] border-ember/40 px-4 py-2.5 text-sm font-semibold text-ember-deep transition hover:bg-ember-soft"
+                  className="flex items-center gap-1.5 rounded-full border min-h-[44px] border-ember/40 px-4 py-2.5 text-sm font-semibold text-ember-deep dark:text-[#FFB37E] transition hover:bg-ember-soft dark:hover:bg-[#3A2A1E]"
                 >
                   <Trash2 className="h-4 w-4" /> Delete
                 </button>

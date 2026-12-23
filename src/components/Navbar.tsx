@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Menu, X, Home as HomeIcon, LogIn, UserPlus } from 'lucide-react';
+import ThemeToggle from '@/components/ThemeToggle';
 
 const navLinks = [
   { label: 'Features', href: '#features' },
@@ -27,8 +28,8 @@ export default function Navbar() {
       ref={headerRef}
       className={`fixed inset-x-0 top-0 z-50 transition-all duration-300 ${
         solid
-          ? 'bg-bone/95 backdrop-blur border-b border-bone-line shadow-soft'
-          : 'bg-bone/80 backdrop-blur border-b border-transparent'
+          ? 'bg-bone/95 dark:bg-[#171512]/95 backdrop-blur border-b border-bone-line dark:border-[#35302A] shadow-soft'
+          : 'bg-bone/80 dark:bg-[#171512]/80 backdrop-blur border-b border-transparent'
       }`}
     >
       <nav className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
@@ -39,7 +40,7 @@ export default function Navbar() {
             <HomeIcon className="h-5 w-5" />
           </span>
           <span
-            className="font-display text-xl font-800 font-bold tracking-tight transition-colors text-coal"
+            className="font-display text-xl font-800 font-bold tracking-tight transition-colors text-coal dark:text-[#F5F0E6]"
           >
             Shiftly
           </span>
@@ -50,7 +51,7 @@ export default function Navbar() {
             <a
               key={l.label}
               href={l.href}
-              className="text-sm font-medium transition-colors text-coal-soft hover:text-indigo2-dark"
+              className="text-sm font-medium transition-colors text-coal-soft dark:text-[#C9C0AE] hover:text-indigo2-dark dark:hover:text-[#9DB4FF]"
             >
               {l.label}
             </a>
@@ -58,9 +59,10 @@ export default function Navbar() {
         </div>
 
         <div className="hidden items-center gap-3 lg:flex">
+          <ThemeToggle />
           <Link
             to="/login"
-            className="flex items-center gap-1.5 text-sm font-semibold transition-colors text-coal hover:text-indigo2-dark"
+            className="flex items-center gap-1.5 text-sm font-semibold transition-colors text-coal dark:text-[#F5F0E6] hover:text-indigo2-dark dark:hover:text-[#9DB4FF]"
           >
             <LogIn className="h-4 w-4" /> Sign In
           </Link>
@@ -72,14 +74,17 @@ export default function Navbar() {
           </Link>
         </div>
 
-        <button
-          onClick={() => setOpen((v) => !v)}
-          aria-label="Toggle menu"
-          aria-expanded={open}
-          className="lg:hidden rounded-lg p-2 transition-colors text-coal hover:bg-bone-deep"
-        >
-          {open ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
-        </button>
+        <div className="flex items-center gap-2 lg:hidden">
+          <ThemeToggle />
+          <button
+            onClick={() => setOpen((v) => !v)}
+            aria-label="Toggle menu"
+            aria-expanded={open}
+            className="flex h-11 w-11 items-center justify-center rounded-lg transition-colors text-coal dark:text-[#F5F0E6] hover:bg-bone-deep dark:hover:bg-[#26221D]"
+          >
+            {open ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+          </button>
+        </div>
       </nav>
 
       <div
@@ -87,13 +92,13 @@ export default function Navbar() {
           open ? 'max-h-[32rem]' : 'max-h-0'
         }`}
       >
-        <div className="space-y-1 border-t border-bone-line bg-bone px-4 pb-4 pt-2">
+        <div className="space-y-1 border-t border-bone-line dark:border-[#35302A] bg-bone dark:bg-[#171512] px-4 pb-4 pt-2">
           {navLinks.map((l) => (
             <a
               key={l.label}
               href={l.href}
               onClick={() => setOpen(false)}
-              className="block rounded-lg px-3 py-2.5 text-sm font-medium text-coal hover:bg-bone"
+              className="block rounded-lg px-3 py-2.5 text-sm font-medium text-coal dark:text-[#F5F0E6] hover:bg-bone dark:hover:bg-[#171512]"
             >
               {l.label}
             </a>
@@ -103,7 +108,7 @@ export default function Navbar() {
             <Link
               to="/login"
               onClick={() => setOpen(false)}
-              className="flex items-center justify-center gap-1.5 rounded-full border border-bone-line px-5 py-2.5 text-sm font-semibold text-coal"
+              className="flex items-center justify-center gap-1.5 rounded-full border border-bone-line dark:border-[#35302A] px-5 py-2.5 text-sm font-semibold text-coal dark:text-[#F5F0E6]"
             >
               <LogIn className="h-4 w-4" /> Sign In
             </Link>

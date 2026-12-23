@@ -69,16 +69,16 @@ export default function QuickStart() {
 
   return (
     <div className="mx-auto max-w-4xl">
-      <section className="relative overflow-hidden rounded-plate border border-bone-line bg-pastel-info p-6 text-coal shadow-soft sm:p-8">
-        <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-indigo2-soft/70 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-24 left-1/3 h-48 w-48 rounded-full bg-ember-soft/80 blur-3xl" />
+      <section className="relative overflow-hidden rounded-plate border border-bone-line dark:border-[#35302A] bg-pastel-info dark:bg-[#232A44] p-6 text-coal dark:text-[#F5F0E6] shadow-soft sm:p-8">
+        <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-indigo2-soft/70 dark:bg-[#2A3358]/70 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 left-1/3 h-48 w-48 rounded-full bg-ember-soft/80 dark:bg-[#3A2A1E]/80 blur-3xl" />
 
         <div className="relative flex flex-wrap items-start justify-between gap-6">
           <div className="min-w-0">
             <div className="flex items-center gap-3">
               <span
                 className={`flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-card ${
-                  allDone ? 'bg-white text-indigo2-dark' : 'bg-white text-indigo2-dark'
+                  allDone ? 'bg-white dark:bg-[#211E1A] text-indigo2-dark dark:text-[#9DB4FF]' : 'bg-white dark:bg-[#211E1A] text-indigo2-dark dark:text-[#9DB4FF]'
                 }`}
               >
                 {allDone ? (
@@ -91,7 +91,7 @@ export default function QuickStart() {
                 {allDone ? 'All set! Your store is ready.' : 'Welcome to Shiftly'}
               </h1>
             </div>
-            <p className="mt-3 max-w-xl text-sm leading-relaxed text-coal-soft">
+            <p className="mt-3 max-w-xl text-sm leading-relaxed text-coal-soft dark:text-[#C9C0AE]">
               {allDone
                 ? 'Your team, schedule and checklists are live. Revisit any step below whenever you need a refresher.'
                 : `${completed} of ${total} steps completed. About ${minutesLeft} min left to finish setup.`}
@@ -99,14 +99,14 @@ export default function QuickStart() {
           </div>
 
           <div className="w-full max-w-xs">
-            <div className="flex items-center justify-between text-xs font-semibold text-coal-soft">
+            <div className="flex items-center justify-between text-xs font-semibold text-coal-soft dark:text-[#C9C0AE]">
               <span>{percent}% complete</span>
               <span>
                 {completed} of {total}
               </span>
             </div>
             <div
-              className="mt-2 h-2.5 overflow-hidden rounded-full bg-white"
+              className="mt-2 h-2.5 overflow-hidden rounded-full bg-white dark:bg-[#211E1A]"
               role="progressbar"
               aria-valuemin={0}
               aria-valuemax={total}
@@ -118,7 +118,7 @@ export default function QuickStart() {
                 style={{ width: `${percent}%` }}
               />
             </div>
-            <p className="mt-2 text-xs text-coal-soft">
+            <p className="mt-2 text-xs text-coal-soft dark:text-[#C9C0AE]">
               {allDone
                 ? 'Every onboarding step is complete.'
                 : `Estimated ${minutesLeft} min remaining`}
@@ -129,10 +129,10 @@ export default function QuickStart() {
 
       <section className="mt-6">
         <div className="mb-3 flex items-center justify-between px-1">
-          <h2 className="font-display text-lg font-bold text-coal">Getting started</h2>
+          <h2 className="font-display text-lg font-bold text-coal dark:text-[#F5F0E6]">Getting started</h2>
           <span
             className={`rounded-full px-3 py-1 text-xs font-bold ${
-              allDone ? 'bg-pastel-info text-indigo2-dark' : 'bg-ember-soft text-ember-deep'
+              allDone ? 'bg-pastel-info dark:bg-[#232A44] text-indigo2-dark dark:text-[#9DB4FF]' : 'bg-ember-soft dark:bg-[#3A2A1E] text-ember-deep dark:text-[#FFB37E]'
             }`}
           >
             {allDone
@@ -150,8 +150,8 @@ export default function QuickStart() {
             return (
               <div
                 key={step.id}
-                className={`overflow-hidden rounded-card border bg-white shadow-soft transition-colors ${
-                  step.done ? 'border-indigo2-soft' : 'border-bone-line'
+                className={`overflow-hidden rounded-card border bg-white dark:bg-[#211E1A] shadow-soft transition-colors ${
+                  step.done ? 'border-indigo2-soft dark:border-[#2A3358]' : 'border-bone-line dark:border-[#35302A]'
                 }`}
               >
                 <button
@@ -159,13 +159,13 @@ export default function QuickStart() {
                   onClick={() => toggle(step.id, step.done)}
                   aria-expanded={open}
                   aria-controls={panelId}
-                  className="flex w-full items-center gap-4 px-5 py-4 text-left transition-colors hover:bg-bone sm:px-6"
+                  className="flex w-full items-center gap-4 px-5 py-4 text-left transition-colors hover:bg-bone dark:hover:bg-[#171512] sm:px-6"
                 >
                   <span
                     className={`flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl ${
                       step.done
-                        ? 'bg-pastel-info text-indigo2-dark'
-                        : 'bg-ember-soft text-ember-deep'
+                        ? 'bg-pastel-info dark:bg-[#232A44] text-indigo2-dark dark:text-[#9DB4FF]'
+                        : 'bg-ember-soft dark:bg-[#3A2A1E] text-ember-deep dark:text-[#FFB37E]'
                     }`}
                   >
                     {step.done ? (
@@ -178,12 +178,12 @@ export default function QuickStart() {
                   <span className="min-w-0 flex-1">
                     <span
                       className={`block text-sm font-bold ${
-                        step.done ? 'text-coal-soft' : 'text-coal'
+                        step.done ? 'text-coal-soft dark:text-[#C9C0AE]' : 'text-coal dark:text-[#F5F0E6]'
                       }`}
                     >
                       {step.title}
                     </span>
-                    <span className="mt-0.5 block text-xs text-coal-soft">
+                    <span className="mt-0.5 block text-xs text-coal-soft dark:text-[#C9C0AE]">
                       {step.done
                         ? 'Completed — open to review'
                         : `Step ${index + 1} · about ${step.minutes} min`}
@@ -191,13 +191,13 @@ export default function QuickStart() {
                   </span>
 
                   {step.done && (
-                    <span className="hidden rounded-full bg-pastel-info px-3 py-1 text-[11px] font-bold text-indigo2-dark sm:inline">
+                    <span className="hidden rounded-full bg-pastel-info dark:bg-[#232A44] px-3 py-1 text-[11px] font-bold text-indigo2-dark dark:text-[#9DB4FF] sm:inline">
                       Done
                     </span>
                   )}
 
                   <ChevronDown
-                    className={`h-5 w-5 flex-shrink-0 text-coal-soft transition-transform duration-300 ${
+                    className={`h-5 w-5 flex-shrink-0 text-coal-soft dark:text-[#C9C0AE] transition-transform duration-300 ${
                       open ? 'rotate-180' : ''
                     }`}
                     aria-hidden="true"
@@ -212,8 +212,8 @@ export default function QuickStart() {
                   }`}
                 >
                   <div className="overflow-hidden">
-                    <div className="border-t border-bone-line px-5 py-4 sm:px-6 sm:pl-20">
-                      <p className="text-sm leading-relaxed text-coal-soft">{step.guide}</p>
+                    <div className="border-t border-bone-line dark:border-[#35302A] px-5 py-4 sm:px-6 sm:pl-20">
+                      <p className="text-sm leading-relaxed text-coal-soft dark:text-[#C9C0AE]">{step.guide}</p>
 
                       <div className="mt-4 flex flex-wrap items-center gap-3">
                         <button
@@ -231,14 +231,14 @@ export default function QuickStart() {
                             type="button"
                             tabIndex={open ? 0 : -1}
                             onClick={markShared}
-                            className="text-xs font-semibold text-coal-soft underline decoration-bone-line underline-offset-4 transition hover:text-indigo2-dark"
+                            className="text-xs font-semibold text-coal-soft dark:text-[#C9C0AE] underline decoration-bone-line dark:decoration-[#35302A] underline-offset-4 transition hover:text-indigo2-dark dark:hover:text-[#9DB4FF]"
                           >
                             Mark done
                           </button>
                         )}
 
                         {step.id === 'share' && step.done && (
-                          <span className="text-xs font-medium text-indigo2-dark">
+                          <span className="text-xs font-medium text-indigo2-dark dark:text-[#9DB4FF]">
                             Portal link shared
                           </span>
                         )}
@@ -252,19 +252,19 @@ export default function QuickStart() {
         </div>
       </section>
 
-      <section className="mt-6 rounded-card border border-bone-line bg-white p-5 shadow-soft sm:p-6">
+      <section className="mt-6 rounded-card border border-bone-line dark:border-[#35302A] bg-white dark:bg-[#211E1A] p-5 shadow-soft sm:p-6">
         <div className="flex items-center gap-2">
-          <Sparkles className="h-4 w-4 text-indigo2-dark" aria-hidden="true" />
-          <h2 className="font-display text-base font-bold text-coal">How Shiftly works</h2>
+          <Sparkles className="h-4 w-4 text-indigo2-dark dark:text-[#9DB4FF]" aria-hidden="true" />
+          <h2 className="font-display text-base font-bold text-coal dark:text-[#F5F0E6]">How Shiftly works</h2>
         </div>
         <div className="mt-4 grid gap-4 sm:grid-cols-3">
           {tips.map((tip) => (
-            <div key={tip.title} className="rounded-xl bg-bone p-4">
-              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-white text-indigo2-dark shadow-sm">
+            <div key={tip.title} className="rounded-xl bg-bone dark:bg-[#171512] p-4">
+              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-white dark:bg-[#211E1A] text-indigo2-dark dark:text-[#9DB4FF] shadow-sm">
                 <tip.icon className="h-4 w-4" aria-hidden="true" />
               </span>
-              <p className="mt-3 text-sm font-bold text-coal">{tip.title}</p>
-              <p className="mt-1 text-xs leading-relaxed text-coal-soft">{tip.body}</p>
+              <p className="mt-3 text-sm font-bold text-coal dark:text-[#F5F0E6]">{tip.title}</p>
+              <p className="mt-1 text-xs leading-relaxed text-coal-soft dark:text-[#C9C0AE]">{tip.body}</p>
             </div>
           ))}
         </div>

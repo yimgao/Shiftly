@@ -67,14 +67,14 @@ export default function Pricing() {
   }, []);
 
   return (
-    <section id="pricing" className="bg-bone py-20 lg:py-28">
+    <section id="pricing" className="bg-bone dark:bg-[#171512] py-20 lg:py-28">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-2xl text-center">
-          <p className="text-sm font-bold uppercase tracking-widest text-indigo2-dark">Pricing</p>
-          <h2 className="mt-3 font-display text-3xl font-bold tracking-tight text-coal sm:text-4xl lg:text-5xl">
+          <p className="text-sm font-bold uppercase tracking-widest text-indigo2-dark dark:text-[#9DB4FF]">Pricing</p>
+          <h2 className="mt-3 font-display text-3xl font-bold tracking-tight text-coal dark:text-[#F5F0E6] sm:text-4xl lg:text-5xl">
             Plans that grow with your store.
           </h2>
-          <p className="mt-4 text-lg text-coal-soft">
+          <p className="mt-4 text-lg text-coal-soft dark:text-[#C9C0AE]">
             Start free for 14 days. Upgrade when you want Shiftly — and us — to do more for you.
           </p>
         </div>
@@ -85,25 +85,25 @@ export default function Pricing() {
               key={p.name}
               className={`relative flex flex-col rounded-card border p-8 shadow-soft transition-all duration-500 ${
                 p.featured
-                  ? 'border-indigo2-dark bg-pastel-info text-coal lg:-translate-y-3'
-                  : 'border-bone-line bg-white'
+                  ? 'border-indigo2-dark bg-pastel-info dark:bg-[#232A44] text-coal dark:text-[#F5F0E6] lg:-translate-y-3'
+                  : 'border-bone-line dark:border-[#35302A] bg-white dark:bg-[#211E1A]'
               } ${visible ? 'translate-y-0 opacity-100' : 'translate-y-8 opacity-0'}`}
               style={{ transitionDelay: `${i * 100}ms` }}
             >
               {p.ribbon && (
-                <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-ember-soft px-4 py-1 text-[11px] font-bold tracking-widest text-ember-deep">
+                <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-ember-soft dark:bg-[#3A2A1E] px-4 py-1 text-[11px] font-bold tracking-widest text-ember-deep dark:text-[#FFB37E]">
                   {p.ribbon}
                 </span>
               )}
-              <h3 className="font-display text-lg font-bold text-coal">
+              <h3 className="font-display text-lg font-bold text-coal dark:text-[#F5F0E6]">
                 {p.name}
               </h3>
-              <p className="mt-1 text-sm text-coal-soft">
+              <p className="mt-1 text-sm text-coal-soft dark:text-[#C9C0AE]">
                 {p.tagline}
               </p>
               <div className="mt-6 flex items-baseline gap-1">
                 <span className="font-display text-4xl font-bold">{p.price}</span>
-                <span className="text-sm text-coal-soft">
+                <span className="text-sm text-coal-soft dark:text-[#C9C0AE]">
                   {p.period}
                 </span>
               </div>
@@ -111,9 +111,9 @@ export default function Pricing() {
                 {p.features.map((f) => (
                   <li key={f} className="flex items-start gap-2.5 text-sm">
                     <Check
-className="mt-0.5 h-4 w-4 flex-shrink-0 text-indigo2-dark"
+className="mt-0.5 h-4 w-4 flex-shrink-0 text-indigo2-dark dark:text-[#9DB4FF]"
                     />
-                    <span className="text-coal-soft">{f}</span>
+                    <span className="text-coal-soft dark:text-[#C9C0AE]">{f}</span>
                   </li>
                 ))}
               </ul>
@@ -122,7 +122,7 @@ className="mt-0.5 h-4 w-4 flex-shrink-0 text-indigo2-dark"
                 className={`mt-8 inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-semibold transition active:scale-95 ${
                   p.featured
                     ? 'bg-indigo2-dark text-white hover:bg-indigo2'
-                    : 'border border-indigo2-dark bg-white text-indigo2-dark hover:bg-pastel-info'
+                    : 'border border-indigo2-dark bg-white dark:bg-[#211E1A] text-indigo2-dark dark:text-[#9DB4FF] hover:bg-pastel-info dark:hover:bg-[#232A44]'
                 }`}
               >
                 {p.cta} <ArrowRight className="h-4 w-4" />
@@ -131,7 +131,7 @@ className="mt-0.5 h-4 w-4 flex-shrink-0 text-indigo2-dark"
           ))}
         </div>
 
-        <p className="mx-auto mt-10 max-w-3xl text-center text-sm leading-relaxed text-coal-soft">
+        <p className="mx-auto mt-10 max-w-3xl text-center text-sm leading-relaxed text-coal-soft dark:text-[#C9C0AE]">
           Pilot offer: join as a pilot store and we will build your store website for free.
           The free website is delivered once your paid or pilot plan starts; your domain stays
           yours. No credit card required for the trial, and pilot pricing is agreed with you
