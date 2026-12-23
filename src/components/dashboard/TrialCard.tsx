@@ -32,9 +32,9 @@ export default function TrialCard() {
   // While loading, keep the card's shape stable so the sidebar does not jump.
   if (!loaded) {
     return (
-      <div className="mx-3 mb-4 rounded-2xl bg-white/5 p-4" aria-hidden="true">
-        <div className="h-3 w-32 animate-pulse rounded bg-white/10" />
-        <div className="mt-2 h-1.5 w-full rounded-full bg-white/15" />
+      <div className="mx-3 mb-4 rounded-card border border-bone-line bg-pastel-info p-4" aria-hidden="true">
+        <div className="h-3 w-32 animate-pulse rounded bg-indigo2-soft" />
+        <div className="mt-2 h-1.5 w-full rounded-full bg-white" />
       </div>
     );
   }
@@ -42,11 +42,11 @@ export default function TrialCard() {
   // No trial record for this account: do not show a fake countdown.
   if (!trial) {
     return (
-      <div className="mx-3 mb-4 rounded-2xl bg-white/5 p-4">
-        <p className="text-xs font-semibold text-white">No active trial</p>
+      <div className="mx-3 mb-4 rounded-card border border-bone-line bg-pastel-info p-4">
+        <p className="text-xs font-semibold text-coal">No active trial</p>
         <a
           href="/#pricing"
-          className="mt-3 block rounded-full bg-brand-500 py-2 text-center text-xs font-bold text-white transition hover:bg-brand-400"
+          className="mt-3 flex min-h-[44px] items-center justify-center rounded-full bg-indigo2-dark py-2 text-center text-xs font-bold text-white transition hover:bg-indigo2"
         >
           Upgrade plan
         </a>
@@ -58,17 +58,17 @@ export default function TrialCard() {
   const expired = trial.status !== 'active';
 
   return (
-    <div className="mx-3 mb-4 rounded-2xl bg-white/5 p-4" data-testid="trial-card">
-      <p className="text-xs font-semibold text-white" data-testid="trial-label">
+    <div className="mx-3 mb-4 rounded-card border border-bone-line bg-pastel-info p-4" data-testid="trial-card">
+      <p className="text-xs font-semibold text-coal" data-testid="trial-label">
         {trialLabel(trial)}
       </p>
-      <p className="mt-0.5 text-[11px] text-brand-200" data-testid="trial-window">
+      <p className="mt-0.5 text-[11px] text-coal-soft" data-testid="trial-window">
         {expired
           ? `Trial of ${trial.trialDays} days ended`
           : `${trial.trialDays}-day free trial`}
       </p>
       <div
-        className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/15"
+        className="mt-2 h-1.5 overflow-hidden rounded-full bg-white"
         role="progressbar"
         aria-valuemin={0}
         aria-valuemax={trial.trialDays}
@@ -76,14 +76,14 @@ export default function TrialCard() {
         aria-label="Free trial remaining"
       >
         <div
-          className={`h-full rounded-full ${expired ? 'bg-white/30' : 'bg-brand-400'}`}
+          className={`h-full rounded-full ${expired ? 'bg-coal-faint' : 'bg-indigo2-dark'}`}
           style={{ width: `${Math.round((1 - progress) * 100)}%` }}
           data-testid="trial-progress"
         />
       </div>
       <a
         href="/#pricing"
-        className="mt-3 block rounded-full bg-brand-500 py-2 text-center text-xs font-bold text-white transition hover:bg-brand-400"
+        className="mt-3 flex min-h-[44px] items-center justify-center rounded-full bg-indigo2-dark py-2 text-center text-xs font-bold text-white transition hover:bg-indigo2"
       >
         Upgrade plan
       </a>

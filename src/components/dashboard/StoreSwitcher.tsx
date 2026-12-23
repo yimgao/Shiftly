@@ -50,22 +50,22 @@ export default function StoreSwitcher() {
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={`Current store: ${current?.name ?? 'Unknown'}. Change store`}
-        className="flex max-w-[9.5rem] shrink items-center gap-2 rounded-xl border border-ink-100 bg-white px-2.5 py-2 text-sm font-medium text-ink-700 transition hover:bg-ink-50 disabled:opacity-60 sm:max-w-[13rem] sm:px-3"
+        className="flex max-w-[9.5rem] shrink items-center gap-2 min-h-[44px] rounded-full border border-bone-line bg-white px-3 py-2 text-sm font-medium text-coal transition hover:bg-bone-deep disabled:opacity-60 sm:max-w-[13rem] sm:px-3"
       >
         {switching ? (
-          <Loader2 className="h-4 w-4 shrink-0 animate-spin text-brand-600" />
+          <Loader2 className="h-4 w-4 shrink-0 animate-spin text-indigo2-dark" />
         ) : (
-          <Building2 className="h-4 w-4 shrink-0 text-brand-600" />
+          <Building2 className="h-4 w-4 shrink-0 text-indigo2-dark" />
         )}
         <span className="min-w-0 flex-1 truncate text-left">{current?.name ?? 'Store'}</span>
-        <ChevronDown className="h-4 w-4 shrink-0 text-ink-400" />
+        <ChevronDown className="h-4 w-4 shrink-0 text-coal-faint" />
       </button>
 
       {open && (
         <ul
           role="listbox"
           aria-label="Stores"
-          className="absolute left-0 z-50 mt-2 w-[min(18rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-ink-100 bg-white py-1 shadow-lg"
+          className="absolute left-0 z-50 mt-2 w-[min(18rem,calc(100vw-2rem))] overflow-hidden rounded-card border border-bone-line bg-white py-1 shadow-soft"
         >
           {stores.map((store) => {
             const selected = store.owner_user_id === current?.owner_user_id;
@@ -74,15 +74,15 @@ export default function StoreSwitcher() {
                 <button
                   type="button"
                   onClick={() => void choose(store.owner_user_id)}
-                  className="flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-ink-50"
+                  className="flex min-h-[44px] w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-bone"
                 >
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-semibold text-ink-800">{storeLabel(store)}</span>
-                    <span className="block truncate text-xs capitalize text-ink-500">
+                    <span className="block truncate text-sm font-semibold text-coal">{storeLabel(store)}</span>
+                    <span className="block truncate text-xs capitalize text-coal-soft">
                       {store.role === 'owner' ? 'You own this store' : 'Manager access'}
                     </span>
                   </span>
-                  {selected && <Check className="h-4 w-4 shrink-0 text-brand-600" />}
+                  {selected && <Check className="h-4 w-4 shrink-0 text-indigo2-dark" />}
                 </button>
               </li>
             );

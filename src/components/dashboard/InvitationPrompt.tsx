@@ -65,37 +65,37 @@ export default function InvitationPrompt() {
 
   return (
     <div className="fixed inset-x-0 bottom-0 z-40 px-4 pb-4 sm:inset-x-auto sm:bottom-6 sm:right-6 sm:px-0 sm:pb-0">
-      <div className="mx-auto max-w-sm rounded-2xl border border-ink-100 bg-white p-4 shadow-card sm:w-96">
+      <div className="mx-auto max-w-sm rounded-card border border-bone-line bg-pastel-invite p-4 shadow-soft sm:w-96">
         <div className="flex items-start gap-3">
-          <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-600">
+          <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-white text-ember-deep">
             <Bell className="h-4 w-4" aria-hidden="true" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="font-display text-sm font-bold">
+            <p className="font-display text-sm font-bold text-coal">
               {invitations.length === 1 ? 'You have a store invitation' : `You have ${invitations.length} store invitations`}
             </p>
             <ul className="mt-2 space-y-2">
               {invitations.map((invitation) => (
-                <li key={invitation.invitation_id} className="rounded-xl bg-ink-50 p-3">
-                  <p className="truncate text-sm font-semibold">{invitation.store_name}</p>
-                  <p className="mt-0.5 text-xs text-ink-500">
+                <li key={invitation.invitation_id} className="rounded-card border border-bone-line bg-white p-3">
+                  <p className="truncate text-sm font-semibold text-coal">{invitation.store_name}</p>
+                  <p className="mt-0.5 text-xs text-coal-soft">
                     from {invitation.owner_name} · expires {new Date(invitation.expires_at).toLocaleDateString()}
                   </p>
                   <button
                     type="button"
                     onClick={() => void accept(invitation)}
                     disabled={busyId !== null}
-                    className="mt-2 rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-brand-700 disabled:opacity-50"
+                    className="mt-2 inline-flex min-h-[44px] items-center rounded-full bg-indigo2-dark px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-indigo2 disabled:opacity-50"
                   >
                     {busyId === invitation.invitation_id ? 'Joining…' : 'Join as manager'}
                   </button>
                 </li>
               ))}
             </ul>
-            {error && <p role="alert" className="mt-2 text-xs text-coral-700">{error}</p>}
+            {error && <p role="alert" className="mt-2 rounded-lg bg-ember-soft px-2 py-1 text-xs font-medium text-ember-deep">{error}</p>}
             <Link
               to="/join-code"
-              className="mt-3 inline-block text-xs font-semibold text-brand-700"
+              className="mt-3 inline-flex min-h-[44px] items-center text-xs font-semibold text-indigo2-dark hover:underline"
             >
               Enter a code instead
             </Link>
@@ -104,7 +104,7 @@ export default function InvitationPrompt() {
             type="button"
             onClick={() => setDismissed(true)}
             aria-label="Dismiss invitations"
-            className="rounded-lg p-1 text-ink-400 transition hover:bg-ink-100 hover:text-ink-700"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-coal-faint transition hover:bg-white hover:text-coal"
           >
             <X className="h-4 w-4" />
           </button>
