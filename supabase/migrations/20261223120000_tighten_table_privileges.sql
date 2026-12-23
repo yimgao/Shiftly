@@ -87,10 +87,23 @@ FROM anon;
 
 -- ---------------------------------------------------------------------------
 -- 3. The monitoring snapshot table: CRUD for `authenticated`, nothing for `anon`.
+--
+--    Conditional on purpose. This migration is applied to production ahead of
+--    20261222120000_checklist_monitoring.sql, so the snapshot table does not
+--    exist there yet and an unconditional REVOKE/GRANT would abort the whole
+--    transaction. Guarding with to_regclass() keeps the migration applicable in
+--    either order; once the monitoring migration lands, the same statements
+--    take effect.
 -- ---------------------------------------------------------------------------
-REVOKE ALL ON TABLE public.checklist_monitoring_snapshots FROM anon;
-REVOKE TRUNCATE, REFERENCES, TRIGGER ON TABLE public.checklist_monitoring_snapshots FROM authenticated;
-GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.checklist_monitoring_snapshots TO authenticated;
+DO $do$
+BEGIN
+  IF to_regclass('public.checklist_monitoring_snapshots') IS NOT NULL THEN
+    REVOKE ALL ON TABLE public.checklist_monitoring_snapshots FROM anon;
+    REVOKE TRUNCATE, REFERENCES, TRIGGER ON TABLE public.checklist_monitoring_snapshots FROM authenticated;
+    GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.checklist_monitoring_snapshots TO authenticated;
+  END IF;
+END
+$do$;
 
 -- ---------------------------------------------------------------------------
 -- 4. The staff RPCs keep their `anon` EXECUTE grant -- the employee portal
