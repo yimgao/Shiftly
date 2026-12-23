@@ -68,11 +68,11 @@ export default function JoinByCode() {
   };
 
   return (
-    <main className="min-h-screen bg-ink-50 px-4 py-16 font-sans text-ink-800">
-      <section className="mx-auto max-w-lg rounded-2xl border border-ink-100 bg-white p-6 shadow-card sm:p-8">
-        <Link to="/" className="font-display text-xl font-bold text-brand-900">Shiftly</Link>
+    <main className="min-h-screen bg-bone px-4 py-16 font-sans text-coal">
+      <section className="mx-auto max-w-lg rounded-card border border-bone-line bg-white p-6 shadow-soft sm:p-8">
+        <Link to="/" className="font-display text-xl font-bold text-coal">Shiftly</Link>
         <h1 className="mt-8 font-display text-2xl font-bold">Enter your invitation code</h1>
-        <p className="mt-3 text-sm text-ink-600">
+        <p className="mt-3 text-sm text-coal-soft">
           Your store owner gave you a {SHORT_CODE_LENGTH}-character code. Type it below to see the store
           you are joining.
         </p>
@@ -92,37 +92,37 @@ export default function JoinByCode() {
               placeholder="e.g. K7QM3P"
               disabled={busy}
               aria-describedby={error ? 'invite-code-error' : undefined}
-              className="min-w-0 flex-1 rounded-xl border border-ink-200 px-3 py-2 text-center font-mono text-lg tracking-[0.3em] uppercase outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 sm:text-left"
+              className="min-w-0 flex-1 rounded-xl border min-h-[48px] border-bone-line bg-white px-3 py-2 text-coal placeholder-coal-faint text-center font-mono text-lg tracking-[0.3em] uppercase outline-none focus:border-indigo2 focus:ring-2 focus:ring-indigo2/25 sm:text-left"
             />
             <button
               type="submit"
               disabled={busy || !canSubmit}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-700 disabled:opacity-50"
+              className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-indigo2-dark px-5 py-2 text-sm font-semibold text-white shadow-soft transition hover:bg-indigo2 disabled:opacity-50"
             >
               <KeyRound className="h-4 w-4" aria-hidden="true" />
               {busy ? 'Checking…' : 'Find store'}
             </button>
           </div>
-          <p className="text-xs text-ink-500">
+          <p className="text-xs text-coal-soft">
             {SHORT_CODE_LENGTH} characters. The letter O and the number 0 are not used.
           </p>
         </form>
 
         {error && (
-          <p id="invite-code-error" role="alert" className="mt-5 rounded-xl bg-coral-50 p-4 text-sm text-coral-700">
+          <p id="invite-code-error" role="alert" className="mt-5 rounded-xl bg-ember-soft px-4 py-3 text-sm font-medium text-ember-deep">
             {error}
           </p>
         )}
 
         {preview && (
-          <div className="mt-6 rounded-xl border border-ink-100 bg-ink-50 p-4">
-            <p className="text-xs font-semibold uppercase tracking-wide text-ink-500">You are joining</p>
+          <div className="mt-6 rounded-card border border-bone-line bg-pastel-invite p-4">
+            <p className="text-xs font-semibold uppercase tracking-wide text-ember-deep">You are joining</p>
             <p className="mt-1 font-display text-lg font-bold">{preview.store_name}</p>
-            <p className="mt-1 text-sm text-ink-600">
+            <p className="mt-1 text-sm text-coal-soft">
               Owned by {preview.owner_name} · expires {new Date(preview.expires_at).toLocaleString()}
             </p>
             {preview.already_member ? (
-              <p className="mt-4 text-sm text-ink-600">
+              <p className="mt-4 text-sm text-coal-soft">
                 You already have access to this store. Find it in the store switcher at the top of the app.
               </p>
             ) : (
@@ -130,7 +130,7 @@ export default function JoinByCode() {
                 type="button"
                 onClick={() => void accept()}
                 disabled={busy}
-                className="mt-4 inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-700 disabled:opacity-50"
+                className="mt-4 inline-flex min-h-[48px] items-center gap-2 rounded-full bg-indigo2-dark px-5 py-2 text-sm font-semibold text-white shadow-soft transition hover:bg-indigo2 disabled:opacity-50"
               >
                 Join {preview.store_name}
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -139,13 +139,13 @@ export default function JoinByCode() {
           </div>
         )}
 
-        <p className="mt-6 text-sm text-ink-500">
+        <p className="mt-6 text-sm text-coal-soft">
           Have the full invitation link instead?{' '}
-          <Link to="/join" className="font-semibold text-brand-700">Open the invitation</Link>
+          <Link to="/join" className="font-semibold text-indigo2-dark">Open the invitation</Link>
         </p>
-        {authLoading && <p className="mt-2 text-xs text-ink-400">Checking your account…</p>}
+        {authLoading && <p className="mt-2 text-xs text-coal-soft">Checking your account…</p>}
         {!authLoading && !user && (
-          <p className="mt-2 text-xs text-ink-400">
+          <p className="mt-2 text-xs text-coal-soft">
             You need to be signed in with the invited email address to use a code.
           </p>
         )}

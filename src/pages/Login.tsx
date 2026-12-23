@@ -156,15 +156,15 @@ export default function Login() {
   };
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-ink-950 font-sans text-white antialiased">
+    <div className="relative min-h-screen overflow-hidden bg-bone font-sans text-coal antialiased">
       <div className="pointer-events-none absolute inset-0">
-        <div className="absolute -top-32 left-1/2 h-[30rem] w-[38rem] -translate-x-1/2 rounded-full bg-brand-600/30 blur-3xl" />
-        <div className="absolute -bottom-40 right-0 h-80 w-80 rounded-full bg-coral-500/20 blur-3xl" />
+        <div className="absolute -top-32 left-1/2 h-[30rem] w-[38rem] -translate-x-1/2 rounded-full bg-pastel-info blur-3xl" />
+        <div className="absolute -bottom-40 right-0 h-80 w-80 rounded-full bg-ember-soft blur-3xl" />
         <div
           className="absolute inset-0 opacity-[0.12]"
           style={{
             backgroundImage:
-              'linear-gradient(rgba(255,255,255,0.07) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.07) 1px, transparent 1px)',
+              'linear-gradient(rgba(28,26,23,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(28,26,23,0.05) 1px, transparent 1px)',
             backgroundSize: '56px 56px',
           }}
         />
@@ -173,33 +173,33 @@ export default function Login() {
       <div className="relative mx-auto flex min-h-screen max-w-md flex-col px-4 py-8 sm:px-6">
         <Link
           to="/"
-          className="inline-flex w-fit items-center gap-2 text-sm font-semibold text-ink-300 transition hover:text-white"
+          className="inline-flex w-fit items-center gap-2 min-h-[44px] text-sm font-semibold text-coal-soft transition hover:text-indigo2-dark"
         >
           <ArrowLeft className="h-4 w-4" />
           Back to site
         </Link>
 
         <div className="flex flex-1 flex-col justify-center py-10">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-600/20 ring-1 ring-brand-500/30">
-            <CalendarClock className="h-6 w-6 text-brand-400" />
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-pastel-info ring-1 ring-bone-line">
+            <CalendarClock className="h-6 w-6 text-indigo2-dark" />
           </div>
 
           <h1 className="mt-6 text-center font-display text-3xl font-bold tracking-tight">
             {mode === 'signin' ? 'Welcome back' : 'Create your store'}
           </h1>
-          <p className="mt-2 text-center text-sm text-ink-300">
+          <p className="mt-2 text-center text-sm text-coal-soft">
             {mode === 'signin'
               ? 'Sign in to manage your team, schedule and checklists.'
               : 'Start scheduling your team in under a minute.'}
           </p>
 
-          <div className="mt-8 rounded-3xl border border-white/10 bg-white/[0.06] p-6 shadow-2xl backdrop-blur-xl sm:p-7">
+          <div className="mt-8 rounded-card border border-bone-line bg-white p-6 shadow-soft sm:p-7">
             {!supabaseReady && (
               <div
                 role="alert"
-                className="mb-5 flex items-start gap-2.5 rounded-xl border border-amber2-500/30 bg-amber2-500/15 px-4 py-3 text-sm text-amber2-200"
+                className="mb-5 flex items-start gap-2.5 rounded-xl border border-bone-line bg-pastel-invite px-4 py-3 text-sm text-ember-deep"
               >
-                <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0 text-amber2-400" />
+                <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0 text-ember-deep" />
                 <span>
                   Email sign in and sign up are not configured on this deployment.
                   Add <code className="font-semibold">VITE_SUPABASE_URL</code> and{' '}
@@ -208,7 +208,7 @@ export default function Login() {
               </div>
             )}
 
-            <div className="grid grid-cols-2 gap-1 rounded-full bg-ink-900/60 p-1" role="tablist" aria-label="Authentication mode">
+            <div className="grid grid-cols-2 gap-1 rounded-full bg-bone-deep p-1" role="tablist" aria-label="Authentication mode">
               {(['signin', 'signup'] as Mode[]).map((m) => (
                 <button
                   key={m}
@@ -217,10 +217,10 @@ export default function Login() {
                   aria-selected={mode === m}
                   disabled={submitting}
                   onClick={() => switchMode(m)}
-                  className={`rounded-full py-2 text-sm font-bold transition disabled:cursor-not-allowed disabled:opacity-60 ${
+                  className={`min-h-[44px] rounded-full py-2 text-sm font-bold transition disabled:cursor-not-allowed disabled:opacity-60 ${
                     mode === m
-                      ? 'bg-brand-600 text-white shadow-lg shadow-brand-600/25'
-                      : 'text-ink-300 hover:text-white'
+                      ? 'bg-indigo2-dark text-white shadow-soft'
+                      : 'text-coal-soft hover:text-coal'
                   }`}
                 >
                   {m === 'signin' ? 'Sign In' : 'Sign Up'}
@@ -228,10 +228,10 @@ export default function Login() {
               ))}
             </div>
 
-            {sessionError && <p role="alert" className="mt-4 text-sm text-coral-300">{sessionError}</p>}
+            {sessionError && <p role="alert" className="mt-4 rounded-xl bg-ember-soft px-4 py-3 text-sm font-medium text-ember-deep">{sessionError}</p>}
             <form onSubmit={handleSubmit} className="mt-6 space-y-4">
               <div>
-                <label htmlFor="email" className="mb-1.5 block text-sm font-semibold text-ink-200">
+                <label htmlFor="email" className="mb-1.5 block text-sm font-semibold text-coal">
                   Email
                 </label>
                 <input
@@ -243,12 +243,12 @@ export default function Login() {
                   value={email}
                   onChange={(e) => { setEmail(e.target.value); setShowSignInAction(false); }}
                   placeholder="you@business.com"
-                  className="w-full rounded-xl border border-white/10 bg-ink-900/60 px-4 py-3 text-sm text-white placeholder-ink-400 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/25"
+                  className="w-full rounded-xl border min-h-[44px] border-bone-line bg-white px-4 py-3 text-base text-coal placeholder-coal-faint outline-none transition focus:border-indigo2 focus:ring-2 focus:ring-indigo2/25"
                 />
               </div>
 
               <div>
-                <label htmlFor="password" className="mb-1.5 block text-sm font-semibold text-ink-200">
+                <label htmlFor="password" className="mb-1.5 block text-sm font-semibold text-coal">
                   Password
                 </label>
                 <input
@@ -260,16 +260,16 @@ export default function Login() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full rounded-xl border border-white/10 bg-ink-900/60 px-4 py-3 text-sm text-white placeholder-ink-400 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/25"
+                  className="w-full rounded-xl border min-h-[44px] border-bone-line bg-white px-4 py-3 text-base text-coal placeholder-coal-faint outline-none transition focus:border-indigo2 focus:ring-2 focus:ring-indigo2/25"
                 />
                 {mode === 'signup' && (
-                  <p className="mt-1.5 text-xs text-ink-400">At least 6 characters.</p>
+                  <p className="mt-1.5 text-xs text-coal-soft">At least 6 characters.</p>
                 )}
               </div>
 
               {mode === 'signup' && (
                 <div>
-                  <label htmlFor="confirm-password" className="mb-1.5 block text-sm font-semibold text-ink-200">
+                  <label htmlFor="confirm-password" className="mb-1.5 block text-sm font-semibold text-coal">
                     Confirm password
                   </label>
                   <input
@@ -281,18 +281,18 @@ export default function Login() {
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full rounded-xl border border-white/10 bg-ink-900/60 px-4 py-3 text-sm text-white placeholder-ink-400 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/25"
+                    className="w-full rounded-xl border min-h-[44px] border-bone-line bg-white px-4 py-3 text-base text-coal placeholder-coal-faint outline-none transition focus:border-indigo2 focus:ring-2 focus:ring-indigo2/25"
                   />
                 </div>
               )}
 
               {errorMsg && (
-                <p role="alert" aria-live="polite" className="rounded-xl bg-coral-500/15 px-4 py-3 text-sm font-medium text-coral-300">
+                <p role="alert" aria-live="polite" className="rounded-xl bg-ember-soft px-4 py-3 text-sm font-medium text-ember-deep">
                   {errorMsg}
                 </p>
               )}
               {notice && (
-                <div role="status" aria-live="polite" className="rounded-xl bg-brand-500/15 px-4 py-3 text-sm font-medium text-brand-300">
+                <div role="status" aria-live="polite" className="rounded-xl bg-pastel-info px-4 py-3 text-sm font-medium text-coal">
                   <p>{notice}</p>
                   {showSignInAction && (
                     <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -300,13 +300,13 @@ export default function Login() {
                         type="button"
                         disabled={submitting}
                         onClick={() => switchMode('signin')}
-                        className="inline-flex items-center gap-1.5 rounded-full bg-brand-600 px-4 py-1.5 text-sm font-bold text-white transition hover:bg-brand-700 disabled:opacity-60"
+                        className="inline-flex items-center gap-1.5 min-h-[44px] rounded-full bg-indigo2-dark px-4 py-1.5 text-sm font-bold text-white transition hover:bg-indigo2 disabled:opacity-60"
                       >
                         <LogIn className="h-3.5 w-3.5" /> Sign in instead
                       </button>
                       <Link
                         to={'/forgot-password' + search}
-                        className="text-sm font-semibold text-brand-200 underline underline-offset-4"
+                        className="text-sm font-semibold text-indigo2-dark underline underline-offset-4"
                       >
                         Forgot password?
                       </Link>
@@ -319,7 +319,7 @@ export default function Login() {
                 type="submit"
                 disabled={submitting || loading || recoveryMode || !supabaseReady}
                 title={!supabaseReady ? 'Supabase environment variables are missing.' : undefined}
-                className="flex w-full items-center justify-center gap-2 rounded-full bg-brand-600 px-6 py-3.5 text-sm font-bold text-white shadow-lg shadow-brand-600/25 transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60"
+                className="flex w-full items-center justify-center gap-2 min-h-[48px] rounded-full bg-indigo2-dark px-6 py-3.5 text-sm font-bold text-white shadow-soft transition hover:bg-indigo2 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {submitting ? (
                   <>
@@ -337,27 +337,27 @@ export default function Login() {
                 )}
               </button>
 
-              <p className="text-center text-xs text-ink-400">
+              <p className="text-center text-xs text-coal-soft">
                 {mode === 'signin' ? (
                   <>
                     New to Shiftly?{' '}
-                    <button type="button" disabled={submitting} onClick={() => switchMode('signup')} className="font-semibold text-brand-300 underline-offset-4 hover:underline">
+                    <button type="button" disabled={submitting} onClick={() => switchMode('signup')} className="font-semibold text-indigo2-dark underline-offset-4 hover:underline">
                       Create an account
                     </button>
                   </>
                 ) : (
                   <>
                     Already have an account?{' '}
-                    <button type="button" disabled={submitting} onClick={() => switchMode('signin')} className="font-semibold text-brand-300 underline-offset-4 hover:underline">
+                    <button type="button" disabled={submitting} onClick={() => switchMode('signin')} className="font-semibold text-indigo2-dark underline-offset-4 hover:underline">
                       Sign in
                     </button>
                   </>
                 )}
               </p>
             </form>
-            <div className="mt-4 flex flex-wrap justify-center gap-4 text-sm text-brand-300">
-              <Link to={'/forgot-password' + search}>Forgot password?</Link>
-              <Link to={'/resend-confirmation' + search}>Resend confirmation</Link>
+            <div className="mt-4 flex flex-wrap justify-center gap-4 text-sm font-semibold text-indigo2-dark">
+              <Link className="inline-flex min-h-[44px] items-center" to={'/forgot-password' + search}>Forgot password?</Link>
+              <Link className="inline-flex min-h-[44px] items-center" to={'/resend-confirmation' + search}>Resend confirmation</Link>
             </div>
           </div>
         </div>

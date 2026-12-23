@@ -44,19 +44,19 @@ export default function JoinStore() {
       setError(invitationErrorMessage(err, 'Could not accept this invitation.'));
     } finally { setBusy(false); }
   };
-  return <main className="min-h-screen bg-ink-50 px-4 py-16 font-sans text-ink-800">
-    <section className="mx-auto max-w-lg rounded-2xl border border-ink-100 bg-white p-6 shadow-card sm:p-8">
-      <Link to="/" className="font-display text-xl font-bold text-brand-900">Shiftly</Link>
+  return <main className="min-h-screen bg-bone px-4 py-16 font-sans text-coal">
+    <section className="mx-auto max-w-lg rounded-card border border-bone-line bg-white p-6 shadow-soft sm:p-8">
+      <Link to="/" className="font-display text-xl font-bold text-coal">Shiftly</Link>
       <h1 className="mt-8 font-display text-2xl font-bold">Join your store</h1>
-      <p className="mt-3 text-sm text-ink-600">Accept an owner’s invitation to manage their team, schedules, and checklists using your own account.</p>
-      {!token ? <p role="alert" className="mt-5 text-sm text-coral-700">This invitation is missing its token. Ask your store owner for the complete link.</p>
+      <p className="mt-3 text-sm text-coal-soft">Accept an owner’s invitation to manage their team, schedules, and checklists using your own account.</p>
+      {!token ? <p role="alert" className="mt-5 rounded-xl bg-ember-soft px-4 py-3 text-sm font-medium text-ember-deep">This invitation is missing its token. Ask your store owner for the complete link.</p>
         : loading ? <p className="mt-5" role="status">Checking your account…</p>
-        : !user ? <><p className="mt-5 text-sm text-ink-600">Sign in or create an account with the email address your owner invited. Your invitation will be kept.</p><div className="mt-5 flex flex-wrap gap-3"><Link to={`/login?next=${encodeURIComponent(returnTo)}`} className="rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white">Sign in</Link><Link to={`/signup?next=${encodeURIComponent(returnTo)}`} className="rounded-xl border border-ink-200 px-4 py-2 text-sm font-semibold">Create account</Link></div></>
-        : <><p className="mt-5 break-words text-sm text-ink-600">Signed in as <strong>{user.email}</strong>. Only the invited email can accept this link. Joining adds manager access to that store; you can switch between stores at any time.</p><button disabled={busy} onClick={() => void accept()} className="mt-5 rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{busy ? 'Joining…' : 'Accept invitation'}</button><button disabled={busy} onClick={() => void signOut().catch(() => setError('Could not sign out. Please retry.'))} className="ml-4 mt-3 text-sm text-brand-700">Use another account</button></>}
-      {error && <p role="alert" className="mt-5 text-sm text-coral-700">{error}</p>}
-      <p className="mt-6 text-sm text-ink-500">
+        : !user ? <><p className="mt-5 text-sm text-coal-soft">Sign in or create an account with the email address your owner invited. Your invitation will be kept.</p><div className="mt-5 flex flex-wrap gap-3"><Link to={`/login?next=${encodeURIComponent(returnTo)}`} className="inline-flex min-h-[44px] items-center rounded-full bg-indigo2-dark px-5 py-2 text-sm font-semibold text-white shadow-soft transition hover:bg-indigo2">Sign in</Link><Link to={`/signup?next=${encodeURIComponent(returnTo)}`} className="inline-flex min-h-[44px] items-center rounded-full border border-bone-line bg-white px-5 py-2 text-sm font-semibold text-coal transition hover:border-indigo2 hover:text-indigo2-dark">Create account</Link></div></>
+        : <><p className="mt-5 break-words text-sm text-coal-soft">Signed in as <strong>{user.email}</strong>. Only the invited email can accept this link. Joining adds manager access to that store; you can switch between stores at any time.</p><button disabled={busy} onClick={() => void accept()} className="mt-5 inline-flex min-h-[44px] items-center rounded-full bg-indigo2-dark px-5 py-2 text-sm font-semibold text-white shadow-soft transition hover:bg-indigo2 disabled:opacity-50">{busy ? 'Joining…' : 'Accept invitation'}</button><button disabled={busy} onClick={() => void signOut().catch(() => setError('Could not sign out. Please retry.'))} className="ml-4 mt-3 min-h-[44px] text-sm font-semibold text-indigo2-dark">Use another account</button></>}
+      {error && <p role="alert" className="mt-5 rounded-xl bg-ember-soft px-4 py-3 text-sm font-medium text-ember-deep">{error}</p>}
+      <p className="mt-6 text-sm text-coal-soft">
         Got a short code instead of a link?{' '}
-        <Link to="/join-code" className="font-semibold text-brand-700">Enter your invitation code</Link>
+        <Link to="/join-code" className="font-semibold text-indigo2-dark">Enter your invitation code</Link>
       </p>
     </section>
   </main>;
