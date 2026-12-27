@@ -16,6 +16,7 @@ import AppLayout from '@/components/dashboard/AppLayout';
 import Schedule from '@/components/dashboard/Schedule';
 import Team from '@/components/dashboard/Team';
 import Checklists from '@/components/dashboard/Checklists';
+import Announcements from '@/components/dashboard/Announcements';
 import QuickStart from '@/components/dashboard/QuickStart';
 
 export default function App() {
@@ -46,6 +47,7 @@ export default function App() {
             <Route path="overview" element={<Overview />} />
             <Route path="schedule" element={<Schedule />} />
             <Route path="team" element={<Team />} />
+            <Route path="announcements" element={<Announcements />} />
             <Route path="checklists" element={<Checklists />} />
             <Route path="quick-start" element={<QuickStart />} />
             <Route path="profile" element={<Profile />} />

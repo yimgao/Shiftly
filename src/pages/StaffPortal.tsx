@@ -9,6 +9,7 @@ import {
   Clock,
   Loader2,
   Check,
+  Megaphone,
 } from 'lucide-react';
 import {
   DAY_NAMES,
@@ -30,9 +31,15 @@ import {
   type StaffChecklistLog,
   type StaffPortalData,
 } from '@/lib/staff';
+import {
+  AnnouncementError,
+  listStaffAnnouncements,
+  markAnnouncementRead,
+  type StaffAnnouncement,
+} from '@/lib/announcements';
 import ThemeToggle from '@/components/ThemeToggle';
 
-type Tab = 'shifts' | 'checklists';
+type Tab = 'shifts' | 'checklists' | 'announcements';
 
 export default function StaffPortal() {
   const { token = '' } = useParams();
@@ -50,6 +57,9 @@ function StaffPortalContent({ token }: { token: string }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const [announcements, setAnnouncements] = useState<StaffAnnouncement[]>([]);
+  const [announcementsLoading, setAnnouncementsLoading] = useState(true);
+  const [announcementsError, setAnnouncementsError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -65,6 +75,31 @@ function StaffPortalContent({ token }: { token: string }) {
     });
     return () => { cancelled = true; };
   }, [token, week, today, retry]);
+
+  // Announcements load independently of the schedule, so a broken or slow
+  // announcement query never blocks the shift view.
+  useEffect(() => {
+    let cancelled = false;
+    setAnnouncementsLoading(true);
+    setAnnouncementsError(null);
+    void listStaffAnnouncements(token)
+      .then((result) => {
+        if (!cancelled) setAnnouncements(result);
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setAnnouncementsError(
+            err instanceof AnnouncementError ? err.message : 'Could not load announcements.',
+          );
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setAnnouncementsLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, [token, retry]);
+
+  const unreadCount = announcements.filter((item) => !item.isRead).length;
 
   const shiftWeek = useCallback((delta: number) => {
     const [y, m, d] = week.split('-').map(Number);
@@ -98,6 +133,27 @@ function StaffPortalContent({ token }: { token: string }) {
       checklistLogs: refreshed.checklistLogs,
     } : previous);
     return refreshed;
+  };
+
+  // Marking as read is tracked per employee, so it never changes what any
+  // other staff member sees.
+  const markRead = async (id: string) => {
+    setAnnouncements((previous) =>
+      previous.map((item) =>
+        item.id === id ? { ...item, isRead: true } : item,
+      ),
+    );
+    try {
+      await markAnnouncementRead(token, id);
+    } catch {
+      // Re-read on the next load if the receipt did not stick; a lost read
+      // marker is not worth interrupting the staff member over.
+      setAnnouncements((previous) =>
+        previous.map((item) =>
+          item.id === id ? { ...item, isRead: false } : item,
+        ),
+      );
+    }
   };
 
   // --- Error / loading states -------------------------------------------
@@ -406,15 +462,96 @@ function StaffPortalContent({ token }: { token: string }) {
             )}
           </section>
         )}
+
+        {tab === 'announcements' && (
+          <section aria-label="Announcements">
+            <div className="flex items-center gap-2.5">
+              <Megaphone className="h-5 w-5 text-indigo2-dark dark:text-[#9DB4FF]" aria-hidden="true" />
+              <h2 className="font-display text-xl font-bold">Announcements</h2>
+              {unreadCount > 0 && (
+                <span className="rounded-full bg-indigo2-dark px-2.5 py-0.5 text-[11px] font-bold text-white">
+                  {unreadCount} new
+                </span>
+              )}
+            </div>
+
+            {announcementsLoading ? (
+              <p role="status" className="mt-4 flex items-center gap-2 text-sm text-coal-soft dark:text-[#C9C0AE]">
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                Loading announcements…
+              </p>
+            ) : announcementsError ? (
+              <p role="alert" className="mt-4 rounded-card border border-ember-dark/30 bg-ember-soft dark:bg-[#3A2A1E] p-4 text-sm text-ember-deep dark:text-[#FFB37E]">
+                {announcementsError}
+              </p>
+            ) : announcements.length === 0 ? (
+              <p className="mt-4 rounded-card border border-bone-line dark:border-[#35302A] bg-white dark:bg-[#211E1A] p-6 text-center text-sm text-coal-soft dark:text-[#C9C0AE] shadow-soft">
+                No announcements right now. Your manager will post new ones here.
+              </p>
+            ) : (
+              <ul className="mt-4 space-y-3">
+                {announcements.map((item) => (
+                  <li
+                    key={item.id}
+                    className={`overflow-hidden rounded-card border bg-white dark:bg-[#211E1A] shadow-soft ${
+                      item.isRead
+                        ? 'border-bone-line dark:border-[#35302A]'
+                        : 'border-indigo2-dark/40 dark:border-[#3D4877]'
+                    }`}
+                  >
+                    <div className="p-4">
+                      <div className="flex items-start gap-2.5">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h3 className="text-sm font-bold text-coal dark:text-[#F5F0E6]">
+                              {item.title}
+                            </h3>
+                            {!item.isRead && (
+                              <span className="rounded-full bg-indigo2-dark px-2 py-0.5 text-[10px] font-bold text-white">
+                                New
+                              </span>
+                            )}
+                          </div>
+                          {item.body && (
+                            <p className="mt-1.5 whitespace-pre-wrap break-words text-sm leading-relaxed text-coal-soft dark:text-[#C9C0AE]">
+                              {item.body}
+                            </p>
+                          )}
+                          <p className="mt-2 text-xs text-coal-faint dark:text-[#9A917F]">
+                            {new Date(item.createdAt).toLocaleDateString('en-US', {
+                              month: 'short',
+                              day: 'numeric',
+                            })}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                    {!item.isRead && (
+                      <button
+                        type="button"
+                        onClick={() => void markRead(item.id)}
+                        className="flex min-h-[48px] w-full items-center justify-center gap-2 border-t border-bone-line dark:border-[#35302A] text-sm font-bold text-indigo2-dark dark:text-[#9DB4FF] transition hover:bg-indigo2-soft dark:hover:bg-[#2A3358]"
+                      >
+                        <Check className="h-4 w-4" aria-hidden="true" />
+                        Mark as read
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
       </main>
 
       {/* Bottom nav (mobile-first) */}
       <nav className="fixed bottom-0 left-0 right-0 z-30 border-t border-bone-line dark:border-[#35302A] bg-white/95 dark:bg-[#211E1A]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
-        <div className="mx-auto grid max-w-md grid-cols-2 gap-1 px-4 py-2">
+        <div className="mx-auto grid max-w-md grid-cols-3 gap-1 px-4 py-2">
           {(
             [
               { id: 'shifts' as Tab, label: 'My Shifts', icon: CalendarDays },
               { id: 'checklists' as Tab, label: 'Checklists', icon: ClipboardList },
+              { id: 'announcements' as Tab, label: 'Notices', icon: Megaphone },
             ]
           ).map((t) => {
             const Icon = t.icon;
@@ -425,12 +562,15 @@ function StaffPortalContent({ token }: { token: string }) {
                 type="button"
                 onClick={() => setTab(t.id)}
                 aria-current={active ? 'page' : undefined}
-                className={`flex min-h-[52px] flex-col items-center justify-center gap-1 rounded-xl py-2 text-[11px] font-bold transition ${
+                className={`relative flex min-h-[52px] flex-col items-center justify-center gap-1 rounded-xl py-2 text-[11px] font-bold transition ${
                   active ? 'bg-indigo2-soft dark:bg-[#2A3358] text-indigo2-dark dark:text-[#9DB4FF]' : 'text-coal-soft dark:text-[#C9C0AE]'
                 }`}
               >
                 <Icon className="h-5 w-5" />
                 {t.label}
+                {t.id === 'announcements' && unreadCount > 0 && (
+                  <span className="absolute right-3 top-1.5 h-2 w-2 rounded-full bg-ember" />
+                )}
               </button>
             );
           })}

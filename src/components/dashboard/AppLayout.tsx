@@ -6,7 +6,7 @@ import {
   CalendarDays,
   ListChecks,
   Users,
-  Bell,
+  Megaphone,
   Search,
   X,
   LogOut,
@@ -23,6 +23,7 @@ import { useSearch } from '@/lib/useSearch';
 import StoreSwitcher from '@/components/dashboard/StoreSwitcher';
 import TrialCard from '@/components/dashboard/TrialCard';
 import InvitationPrompt from '@/components/dashboard/InvitationPrompt';
+import NotificationBell from '@/components/dashboard/NotificationBell';
 import ThemeToggle from '@/components/ThemeToggle';
 
 const navItems = [
@@ -31,6 +32,7 @@ const navItems = [
   { to: '/app/schedule', label: 'Schedule', icon: CalendarDays },
   { to: '/app/checklists', label: 'Checklists', icon: ListChecks },
   { to: '/app/team', label: 'Team', icon: Users },
+  { to: '/app/announcements', label: 'Announcements', icon: Megaphone },
   // Profile and Store settings are intentionally absent here: the account
   // avatar in the sidebar footer is the single entry point to both.
 ];
@@ -241,13 +243,7 @@ function Shell() {
           <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
             <StoreSwitcher />
             <ThemeToggle />
-            <button
-              aria-label="Notifications"
-              className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-bone-line dark:border-[#35302A] bg-white dark:bg-[#211E1A] p-2.5 text-coal-soft dark:text-[#C9C0AE] transition hover:bg-bone-deep dark:hover:bg-[#26221D]"
-            >
-              <Bell className="h-5 w-5" />
-              <span className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-ember" />
-            </button>
+            <NotificationBell />
           </div>
         </header>
 
