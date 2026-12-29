@@ -17,6 +17,8 @@ type FormState = {
   email: string;
   teamSize: string;
   industry: string;
+  /** Honeypot: must stay empty for a real human. Bots that fill every field get caught. */
+  website: string;
 };
 
 const emptyForm: FormState = {
@@ -24,6 +26,7 @@ const emptyForm: FormState = {
   email: '',
   teamSize: teamSizes[0],
   industry: industries[0],
+  website: '',
 };
 
 export default function SignupForm() {
@@ -51,12 +54,30 @@ export default function SignupForm() {
       return;
     }
 
-    const { error } = await supabase.from('signups').insert({
+    const payload = {
       business_name: form.businessName.trim(),
       email: form.email.trim(),
       team_size: form.teamSize,
       industry: form.industry,
-    });
+      honeypot: form.website.trim(),
+    };
+
+    // The `honeypot` column ships with the notification migration. If the
+    // migration has not been applied to the target database yet, PostgREST
+    // rejects the whole insert, so retry without the column rather than
+    // losing the lead.
+    let { error } = await supabase.from('signups').insert(payload);
+    if (error && /honeypot/i.test(error.message)) {
+      const retry = await supabase
+        .from('signups')
+        .insert({
+          business_name: payload.business_name,
+          email: payload.email,
+          team_size: payload.team_size,
+          industry: payload.industry,
+        });
+      error = retry.error;
+    }
 
     if (error) {
       setStatus('error');
@@ -186,6 +207,21 @@ export default function SignupForm() {
                       ))}
                     </select>
                   </div>
+                </div>
+
+                {/* Honeypot — hidden from humans, reachable by bots. A filled
+                    value is stored but never emailed (see the DB trigger). */}
+                <div aria-hidden="true" className="absolute left-[-9999px] top-auto h-0 w-0 overflow-hidden">
+                  <label htmlFor="website">Website</label>
+                  <input
+                    id="website"
+                    name="website"
+                    type="text"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    value={form.website}
+                    onChange={(e) => update('website', e.target.value)}
+                  />
                 </div>
 
                 {status === 'error' && (

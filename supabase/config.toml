@@ -1,0 +1,7 @@
+project_id = "shiftly"
+
+[functions.notify-lead]
+# The webhook is authenticated by a shared secret in the
+# `x-notify-lead-secret` header, not by a Supabase JWT: the caller is
+# `pg_net` running inside the database, which has no user session.
+verify_jwt = false
