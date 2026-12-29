@@ -5,8 +5,12 @@ No hosted project, credentials, Python packages, or exposed TCP ports required.
 from pathlib import Path
 import re
 import subprocess
+import sys
 import time
 import uuid
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from migration_plan import migration_paths
 
 ROOT = Path(__file__).resolve().parents[2]
 NAME = "shiftly-checklist-test-" + uuid.uuid4().hex[:10]
@@ -25,7 +29,7 @@ try:
     else:
         raise RuntimeError("PostgreSQL did not become ready")
     paths = [ROOT / "supabase/tests/checklist_shims.sql"]
-    paths += sorted((ROOT / "supabase/migrations").glob("*.sql"))
+    paths += migration_paths()
     paths += [ROOT / "supabase/tests/structured_checklists.sql"]
     for path in paths:
         sql = path.read_text()

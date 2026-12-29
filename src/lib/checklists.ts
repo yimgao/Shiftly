@@ -95,6 +95,7 @@ export function newChecklistSection(
   sortOrder: number,
   parentSectionId: string | null = null,
   splitAtStaff: number | null = null,
+  role: string | null = null,
 ): ChecklistSection {
   return {
     id: crypto.randomUUID(),
@@ -103,6 +104,7 @@ export function newChecklistSection(
     sortOrder,
     parentSectionId,
     splitAtStaff,
+    role,
   };
 }
 

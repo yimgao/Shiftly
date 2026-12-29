@@ -42,6 +42,11 @@ export type ChecklistSection = {
   sortOrder: number;
   parentSectionId: string | null;
   splitAtStaff: number | null;
+  /**
+   * Staff role this section belongs to, e.g. "Server" or "Bartender".
+   * Auto-assignment prefers staff whose role matches; null means any role.
+   */
+  role: string | null;
 };
 
 export type ChecklistItem = {
@@ -295,6 +300,7 @@ export async function loadSupabaseData(userId: string): Promise<DashboardData> {
       sortOrder: asNumber(r.sort_order),
       parentSectionId: asString(r.parent_section_id) || null,
       splitAtStaff: typeof r.split_at_staff === 'number' ? r.split_at_staff : null,
+      role: asString(r.role) || null,
     }))
     .sort((a, b) => {
       if (a.category !== b.category) return a.category === 'Opening' ? -1 : b.category === 'Opening' ? 1 : 0;
@@ -428,6 +434,7 @@ export async function seedSupabaseChecklist(userId: string): Promise<void> {
         name: section.name,
         sort_order: section.sortOrder,
         split_at_staff: section.splitAtStaff,
+        role: section.role,
       })),
     );
     if (parentError) return;

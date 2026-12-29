@@ -27,6 +27,7 @@ type SectionDraft = {
   name: string;
   split: boolean;
   threshold: string;
+  role: string;
   children: ChildFields[];
 };
 
@@ -124,6 +125,18 @@ function TaskInputs({
 export default function Checklists() {
   const { data, update, loading, error, refresh, flush } = useDashboard();
   const { ownerUserId, loading: storeLoading, error: storeError } = useStore();
+  // Role options come from the roles this store's staff actually hold, so the
+  // manager only picks from roles that exist on the current roster.
+  const roleOptions = useMemo(() => {
+    const seen = new Map<string, string>();
+    for (const employee of data.employees) {
+      const role = employee.role?.trim();
+      if (!role) continue;
+      const key = role.toLowerCase();
+      if (!seen.has(key)) seen.set(key, role);
+    }
+    return [...seen.values()].sort((a, b) => a.localeCompare(b));
+  }, [data.employees]);
   const [openId, setOpenId] = useState<string | null>(null);
   const initialized = useRef(false);
   const [selectedDate, setSelectedDate] = useState(todayKey());
@@ -165,6 +178,7 @@ export default function Checklists() {
         name: section.name,
         split: section.splitAtStaff !== null,
         threshold: String(section.splitAtStaff ?? 4),
+        role: section.role ?? '',
         children: kids.map((child) => ({ id: child.id, name: child.name })),
       });
       return;
@@ -177,6 +191,7 @@ export default function Checklists() {
       name: '',
       split: false,
       threshold: '4',
+      role: '',
       children: [],
     });
   };
@@ -188,6 +203,7 @@ export default function Checklists() {
     if (!name) { setFailure('Enter a section name.'); return; }
     const isChild = Boolean(sectionDraft.parentSectionId);
     const threshold = Number(sectionDraft.threshold || 4);
+    const role = sectionDraft.role.trim();
     if (!isChild && sectionDraft.split) {
       if (sectionDraft.children.length < 2 || !Number.isInteger(threshold) || threshold < 2) {
         setFailure('Splittable sections need at least two child sections and a staff threshold of two or more.');
@@ -204,6 +220,9 @@ export default function Checklists() {
         if (!list) return current;
         const existing = list.sections.find((section) => section.id === sectionDraft.id);
         const existingChildren = childrenOf(list.sections, sectionDraft.id);
+        const parentRole = sectionDraft.parentSectionId
+          ? list.sections.find((section) => section.id === sectionDraft.parentSectionId)?.role ?? null
+          : null;
         const keptChildIds = new Set(!isChild && sectionDraft.split ? sectionDraft.children.map((child) => child.id) : []);
         const removedChildIds = new Set(existingChildren.filter((child) => !keptChildIds.has(child.id)).map((child) => child.id));
         const removedSectionIds = new Set(removedChildIds);
@@ -212,7 +231,7 @@ export default function Checklists() {
         if (isChild) {
           nextSection = existing
             ? { ...existing, name }
-            : { id: sectionDraft.id, category: list.title, name, sortOrder: 1, parentSectionId: sectionDraft.parentSectionId, splitAtStaff: null };
+            : { id: sectionDraft.id, category: list.title, name, sortOrder: 1, parentSectionId: sectionDraft.parentSectionId, splitAtStaff: null, role: parentRole || null };
         } else {
           const sortOrder = existing?.sortOrder ?? Math.max(0, ...topLevelSections(list.sections).map((section) => section.sortOrder)) + 1;
           nextSection = {
@@ -222,6 +241,7 @@ export default function Checklists() {
             sortOrder,
             parentSectionId: null,
             splitAtStaff: sectionDraft.split ? threshold : null,
+            role: role || null,
           };
         }
 
@@ -237,6 +257,7 @@ export default function Checklists() {
               sortOrder: index + 1,
               parentSectionId: sectionDraft.id,
               splitAtStaff: null,
+              role: role || null,
             });
           });
         }
@@ -451,6 +472,7 @@ export default function Checklists() {
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="break-words text-sm font-bold text-coal dark:text-[#F5F0E6]">{section.name}</h3>
+            {section.role && <span className="inline-flex items-center gap-1 rounded-full bg-pastel-mint dark:bg-[#1E332C] px-2.5 py-1 text-xs font-semibold text-mint-deep dark:text-[#7FE3C0]">{section.role}</span>}
             {section.splitAtStaff !== null && <span className="inline-flex items-center gap-1 rounded-full bg-pastel-info dark:bg-[#232A44] px-2.5 py-1 text-xs font-semibold text-indigo2-dark dark:text-[#9DB4FF]"><GitBranch className="h-3 w-3" />Split at {section.splitAtStaff}+ staff</span>}
             <span className="rounded-full bg-white dark:bg-[#211E1A] px-2.5 py-1 text-xs font-bold text-coal-soft dark:text-[#C9C0AE] ring-1 ring-bone-line dark:ring-[#35302A]">{done}/{visibleTasks.length} complete</span>
           </div>
@@ -556,6 +578,13 @@ export default function Checklists() {
           <label className="block text-sm font-semibold text-coal dark:text-[#F5F0E6]" htmlFor="section-name">Section name
             <input id="section-name" required maxLength={120} value={sectionDraft.name} onChange={(event) => setSectionDraft({ ...sectionDraft, name: event.target.value })} className={field} placeholder="e.g. Section A" />
           </label>
+          <label className="block text-sm font-semibold text-coal dark:text-[#F5F0E6]" htmlFor="section-role">Role
+            <select id="section-role" value={sectionDraft.role} onChange={(event) => setSectionDraft({ ...sectionDraft, role: event.target.value })} className={field}>
+              <option value="">Any role</option>
+              {roleOptions.map((option) => <option key={option} value={option}>{option}</option>)}
+            </select>
+          </label>
+          <p className="-mt-3 text-xs text-coal-soft dark:text-[#C9C0AE]">Auto-assignment gives this section to staff who hold the matching role on shift. “Any role” assigns it to whoever is available.</p>
           {!sectionDraft.parentSectionId && <div className="rounded-card border border-indigo2-soft dark:border-[#2A3358] bg-pastel-info dark:bg-[#232A44] p-4">
             <label className="flex items-center gap-3 text-sm font-semibold text-coal dark:text-[#F5F0E6]"><input type="checkbox" checked={sectionDraft.split} onChange={(event) => {
               const checked = event.target.checked;

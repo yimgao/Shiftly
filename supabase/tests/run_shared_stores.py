@@ -3,8 +3,11 @@
 from pathlib import Path
 import re
 import subprocess
+import sys
 import time
 import uuid
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from migration_plan import migration_paths
 ROOT = Path(__file__).resolve().parents[2]
 NAME = 'shiftly-stores-' + uuid.uuid4().hex[:10]
 def run(args, **kw):
@@ -21,7 +24,11 @@ try:
         return run(['docker','exec','-i',NAME,'psql','-X','-q','-U','postgres','-v','ON_ERROR_STOP=1'],input=text)
     sql((ROOT/'supabase/tests/checklist_shims.sql').read_text())
     sql('CREATE TABLE IF NOT EXISTS auth.users(id uuid PRIMARY KEY,email text,email_confirmed_at timestamptz,confirmed_at timestamptz,raw_user_meta_data jsonb DEFAULT \'{}\'::jsonb);')
-    for path in sorted((ROOT/'supabase/migrations').glob('*.sql')):
+    # The lead-notification migrations need the Supabase-hosted pg_net
+    # extension, which the plain postgres:16 image does not ship. They are
+    # unrelated to the store assertions, so they are skipped here and are
+    # covered by supabase/tests/run_notify_lead.py instead.
+    for path in migration_paths():
         sql(path.read_text())
         print('Applied:',path.name)
     text=(ROOT/'supabase/tests/shared_stores.sql').read_text()

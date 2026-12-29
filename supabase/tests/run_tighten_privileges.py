@@ -20,6 +20,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from migration_plan import migration_paths
+
 ROOT = Path(__file__).resolve().parents[2]
 NAME = "shiftly-tighten-privs-test"
 
@@ -64,7 +67,7 @@ def main():
             "email_confirmed_at timestamptz,confirmed_at timestamptz,"
             "raw_user_meta_data jsonb DEFAULT '{}'::jsonb);"
         )
-        for path in sorted((ROOT / "supabase/migrations").glob("*.sql")):
+        for path in migration_paths():
             result = sql(path.read_text())
             if result.returncode != 0:
                 print(f"MIGRATION FAILED: {path.name}")

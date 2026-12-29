@@ -28,6 +28,10 @@ test-results/
 # Supabase CLI local cache
 supabase/.temp/
 
+# Python bytecode from the local Postgres test runners
+__pycache__/
+*.pyc
+
 # Local QA scratch tooling (not part of the app)
 .qa/
 

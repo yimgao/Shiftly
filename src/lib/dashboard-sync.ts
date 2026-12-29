@@ -175,6 +175,7 @@ async function syncChecklists(
         sortOrder: section.sortOrder,
         parentSectionId: section.parentSectionId,
         splitAtStaff: section.splitAtStaff,
+        role: section.role,
       });
       section.id = created.id;
       continue;
@@ -184,13 +185,15 @@ async function syncChecklists(
       before.name !== section.name ||
       before.sortOrder !== section.sortOrder ||
       before.parentSectionId !== section.parentSectionId ||
-      before.splitAtStaff !== section.splitAtStaff
+      before.splitAtStaff !== section.splitAtStaff ||
+      before.role !== section.role
     ) {
       await updateChecklistSection(userId, section.id, {
         name: section.name,
         sortOrder: section.sortOrder,
         parentSectionId: section.parentSectionId,
         splitAtStaff: section.splitAtStaff,
+        role: section.role,
       });
     }
   }

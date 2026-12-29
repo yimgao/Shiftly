@@ -301,6 +301,7 @@ export async function createChecklistSection(
     sortOrder: number;
     parentSectionId: string | null;
     splitAtStaff: number | null;
+    role: string | null;
   },
 ): Promise<ChecklistSection> {
   const supabase = client();
@@ -314,6 +315,7 @@ export async function createChecklistSection(
       sort_order: section.sortOrder,
       parent_section_id: section.parentSectionId,
       split_at_staff: section.splitAtStaff,
+      role: section.role,
     })
     .select('*')
     .single();
@@ -328,6 +330,7 @@ export async function createChecklistSection(
     sortOrder: Number(row.sort_order ?? 0),
     parentSectionId: row.parent_section_id ? String(row.parent_section_id) : null,
     splitAtStaff: typeof row.split_at_staff === 'number' ? row.split_at_staff : null,
+    role: row.role ? String(row.role) : null,
   };
 }
 
@@ -339,6 +342,7 @@ export async function updateChecklistSection(
     sortOrder: number;
     parentSectionId: string | null;
     splitAtStaff: number | null;
+    role: string | null;
   }>,
 ): Promise<void> {
   const supabase = client();
@@ -347,6 +351,7 @@ export async function updateChecklistSection(
   if (patch.sortOrder !== undefined) body.sort_order = patch.sortOrder;
   if (patch.parentSectionId !== undefined) body.parent_section_id = patch.parentSectionId;
   if (patch.splitAtStaff !== undefined) body.split_at_staff = patch.splitAtStaff;
+  if (patch.role !== undefined) body.role = patch.role;
   if (Object.keys(body).length === 0) return;
 
   const { error } = await supabase
